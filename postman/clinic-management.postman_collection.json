@@ -1,0 +1,212 @@
+{
+  "info": {
+    "name": "Clinic Management API",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://127.0.0.1:8000",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Specialties",
+      "item": [
+        {
+          "name": "Create a specialty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"  Demo Cardiology  \",\n  \"description\": \"Fictional training specialty.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/specialties",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "specialties"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 201\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Returns the trimmed name, description, and an integer ID\", () => {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(Number.isInteger(body.id)).to.be.true;",
+                  "    pm.expect(body.id).to.be.above(0);",
+                  "    pm.expect(body.name).to.equal(\"Demo Cardiology\");",
+                  "    pm.expect(body.description).to.equal(\"Fictional training specialty.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Missing name",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Fictional training specialty.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/specialties",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "specialties"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Explains the validation error on name\", () => {",
+                  "    const errors = pm.response.json().detail;",
+                  "    const error = errors.find(item => item.loc.join(\".\") === \"body.name\");",
+                  "    pm.expect(error).to.be.an(\"object\");",
+                  "    pm.expect(error.type).to.equal(\"missing\");",
+                  "    pm.expect(error.msg).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Whitespace-only name",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"   \",\n  \"description\": \"Fictional training specialty.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/specialties",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "specialties"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Explains the validation error on name\", () => {",
+                  "    const errors = pm.response.json().detail;",
+                  "    const error = errors.find(item => item.loc.join(\".\") === \"body.name\");",
+                  "    pm.expect(error).to.be.an(\"object\");",
+                  "    pm.expect(error.type).to.equal(\"value_error\");",
+                  "    pm.expect(error.msg).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Invalid field types",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": 123,\n  \"description\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{base_url}}/specialties",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "specialties"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Returns HTTP 422\", () => pm.response.to.have.status(422));",
+                  "pm.test(\"Explains the validation error on name\", () => {",
+                  "    const errors = pm.response.json().detail;",
+                  "    const error = errors.find(item => item.loc.join(\".\") === \"body.name\");",
+                  "    pm.expect(error).to.be.an(\"object\");",
+                  "    pm.expect(error.type).to.equal(\"string_type\");",
+                  "    pm.expect(error.msg).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
