@@ -49,6 +49,19 @@ def initialize_database() -> None:
                 gender TEXT NOT NULL
             )
         """)
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS appointments (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                doctor_id INTEGER NOT NULL REFERENCES doctors(id) ON DELETE RESTRICT,
+                patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE RESTRICT,
+                appointment_date TEXT NOT NULL,
+                appointment_time TEXT NOT NULL,
+                reason TEXT NOT NULL,
+                status TEXT NOT NULL CHECK(status IN ('Pending', 'Confirmed', 'Completed', 'Cancelled')),
+                UNIQUE(doctor_id, appointment_date, appointment_time),
+                UNIQUE(patient_id, appointment_date, appointment_time)
+            )
+        """)
         connection.commit()
     except sqlite3.Error:
         connection.rollback()

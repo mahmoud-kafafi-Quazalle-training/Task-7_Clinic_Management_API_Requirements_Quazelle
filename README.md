@@ -30,6 +30,7 @@ Startup creates the required tables in `data/clinic.sqlite3`. Git excludes the d
 - Specialties
 - Doctors
 - Patients
+- Appointments
 
 Each module provides POST/GET on its plural collection URL and GET/PUT/DELETE on `/{id}`. PUT replaces all editable fields. Lists accept `limit` (1..100, default 10) and `offset` (nonnegative, default 0), ordered by ID.
 
@@ -41,6 +42,14 @@ Doctors require an existing specialty. Experience cannot be negative. GET `/doct
 
 GET `/patients/{id}/appointments` lists the patient's appointments; it returns an empty list before the appointments table exists. Patients with appointments cannot be deleted. Birth dates use Pydantic date validation.
 
+## Appointments
+
+POST `/appointments` creates a booking with existing doctor and patient IDs. PATCH `/appointments/{id}/status` changes its status. GET `/appointments` supports combined `status`, `doctor_id` and `patient_id` filters, in addition to pagination.
+
+Allowed statuses: Pending, Confirmed, Completed, Cancelled. New bookings default to Pending. A doctor or patient cannot have two appointments at the same date and time; database UNIQUE constraints also enforce this. Updates exclude the appointment itself from the conflict lookup. Times use the clinic's local clock with no timezone offsets. Equivalent forms such as 10:00 and 10:00:00 are normalized to the same value.
+
+Cancelled and Completed appointments still reserve their slot. Delete related appointments before deleting a doctor/patient, then delete doctors before their specialty. The assignment does not define status-transition restrictions, contact uniqueness, doctor-availability booking rules, or past-date restrictions, so this exercise does not add them.
+
 ## Postman
 
 Import `postman/clinic-management.postman_collection.json` and set `base_url` to `http://127.0.0.1:8001`. Run a module folder in order so setup requests save the IDs used later. Requests include assertions and fictional fixtures. A collection being included does not mean it has been executed. A failed run can leave test fixtures behind.
@@ -49,9 +58,13 @@ Import `postman/clinic-management.postman_collection.json` and set `base_url` to
 
 | Branch | Based on | Commit |
 |---|---|---|
-| specialties-management | main | ستيب 1 ادارة التخصصات |
-| doctors-management | specialties-management | ستيب 2 ادارة الاطباء |
-| patients-management | doctors-management | ستيب 3 ادارة المرضى |
-| appointments-management | patients-management | ستيب 4 ادارة المواعيد |
+| specialties-management | main | Ø³ØªÙŠØ¨ 1 Ø§Ø¯Ø§Ø±Ø© Ø§Ù„ØªØ®ØµØµØ§Øª |
+| doctors-management | specialties-management | Ø³ØªÙŠØ¨ 2 Ø§Ø¯Ø§Ø±Ø© Ø§Ù„Ø§Ø·Ø¨Ø§Ø¡ |
+| patients-management | doctors-management | Ø³ØªÙŠØ¨ 3 Ø§Ø¯Ø§Ø±Ø© Ø§Ù„Ù…Ø±Ø¶Ù‰ |
+| appointments-management | patients-management | Ø³ØªÙŠØ¨ 4 Ø§Ø¯Ø§Ø±Ø© Ø§Ù„Ù…ÙˆØ§Ø¹ÙŠØ¯ |
 
 Later branches include the earlier work. Each feature's implementation and readability changes are grouped in its named commit.
+
+## Verification
+
+The reviewed stages passed 12, 26, 36 and 64 offline checks respectively. These check schemas, controllers/services/repositories, disposable SQLite data, relationships, persistence after initialization and OpenAPI operation counts. The final app exposes 24 operations. These are not Postman runs; the exported collection has not been executed in the Postman application during this review.
