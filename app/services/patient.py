@@ -1,0 +1,82 @@
+import sqlite3
+from app.exceptions import NotFoundError, InvalidInputError, ConflictError
+from app.models.patient import Patient
+from app.repositories.patient import PatientRepository
+
+
+class PatientService:
+    def __init__(self, repository: PatientRepository) -> None:
+        self._repository = repository
+
+    def _validate_name(self, full_name: str) -> str:
+        full_name = full_name.strip()
+        if not full_name:
+            raise InvalidInputError("Patient full name cannot be empty.")
+        return full_name
+
+    def create(
+        self,
+        full_name: str,
+        email: str,
+        phone: str,
+        date_of_birth: str,
+        gender: str,
+    ) -> Patient:
+        return self._repository.create(
+            self._validate_name(full_name),
+            email,
+            phone,
+            date_of_birth,
+            gender,
+        )
+
+    def get_by_id(self, patient_id: int) -> Patient:
+        patient = self._repository.get_by_id(patient_id)
+        if patient is None:
+            raise NotFoundError("Patient not found.")
+        return patient
+
+    def get_all(self, limit: int, offset: int) -> list[Patient]:
+        return self._repository.get_all(limit, offset)
+
+    def update(
+        self,
+        patient_id: int,
+        full_name: str,
+        email: str,
+        phone: str,
+        date_of_birth: str,
+        gender: str,
+    ) -> Patient:
+        self.get_by_id(patient_id)
+        patient = self._repository.update(
+            patient_id,
+            self._validate_name(full_name),
+            email,
+            phone,
+            date_of_birth,
+            gender,
+        )
+        if patient is None:
+            raise NotFoundError("Patient not found.")
+        return patient
+
+    def delete(self, patient_id: int) -> None:
+        self.get_by_id(patient_id)
+        if self._repository.get_appointments(patient_id, 1, 0):
+            raise ConflictError("Cannot delete a patient with appointments.")
+        try:
+            deleted = self._repository.delete(patient_id)
+        except sqlite3.IntegrityError as error:
+            raise ConflictError("Cannot delete a patient with appointments.") from error
+        if not deleted:
+            raise NotFoundError("Patient not found.")
+
+    def get_appointments(
+        self,
+        patient_id: int,
+        limit: int,
+        offset: int,
+    ) -> list[dict]:
+        self.get_by_id(patient_id)
+        return self._repository.get_appointments(patient_id, limit, offset)
