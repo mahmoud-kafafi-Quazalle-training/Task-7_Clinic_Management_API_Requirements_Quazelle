@@ -28,6 +28,17 @@ def initialize_database() -> None:
             )
         """)
 
+        connection.execute("""
+            CREATE TABLE IF NOT EXISTS doctors (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                full_name TEXT NOT NULL,
+                email TEXT NOT NULL,
+                phone TEXT NOT NULL,
+                specialty_id INTEGER NOT NULL REFERENCES specialties(id) ON DELETE RESTRICT,
+                years_of_experience INTEGER NOT NULL CHECK(years_of_experience >= 0),
+                is_available INTEGER NOT NULL CHECK(is_available IN (0, 1))
+            )
+        """)
         connection.commit()
     except sqlite3.Error:
         connection.rollback()
