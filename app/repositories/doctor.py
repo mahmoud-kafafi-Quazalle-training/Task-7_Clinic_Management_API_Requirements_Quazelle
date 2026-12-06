@@ -58,12 +58,24 @@ class DoctorRepository:
         finally:
             connection.close()
 
-    def get_all(self, limit: int, offset: int) -> list[Doctor]:
+    def get_all(
+        self,
+        limit: int,
+        offset: int,
+        is_available: bool | None = None,
+    ) -> list[Doctor]:
+        query = "SELECT * FROM doctors"
+        values = []
+        # False is a filter value too; only None means no filter.
+        if is_available is not None:
+            query += " WHERE is_available = ?"
+            values.append(is_available)
+        query += " ORDER BY id LIMIT ? OFFSET ?"
+        values.extend([limit, offset])
+
         connection = get_connection()
         try:
-            rows = connection.execute(
-                "SELECT * FROM doctors ORDER BY id LIMIT ? OFFSET ?", (limit, offset)
-            ).fetchall()
+            rows = connection.execute(query, values).fetchall()
             return [self._to_model(row) for row in rows]
         finally:
             connection.close()

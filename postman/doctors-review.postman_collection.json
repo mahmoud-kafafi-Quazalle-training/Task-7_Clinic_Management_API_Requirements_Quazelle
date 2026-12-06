@@ -1,0 +1,418 @@
+{
+  "info": {
+    "name": "Doctors Review - Availability and Nested Resources",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Run the folder in order against the local training API. It creates and cleans up its own fictional records. No existing clinic records are deleted."
+  },
+  "item": [
+    {
+      "name": "Doctors review checks",
+      "item": [
+        {
+          "name": "Create first specialty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://127.0.0.1:8001/specialties",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Review specialty A\",\n  \"description\": \"Fictional review fixture\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"review_specialty_a\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second specialty",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://127.0.0.1:8001/specialties",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Review specialty B\",\n  \"description\": \"Fictional review fixture\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"review_specialty_b\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create available doctor A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://127.0.0.1:8001/doctors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Review Doctor A\",\n  \"email\": \"review@example.com\",\n  \"phone\": \"0000000000\",\n  \"specialty_id\": {{review_specialty_a}},\n  \"years_of_experience\": 1,\n  \"is_available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"review_doctor_a\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create unavailable doctor B",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://127.0.0.1:8001/doctors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Review Doctor B\",\n  \"email\": \"review@example.com\",\n  \"phone\": \"0000000000\",\n  \"specialty_id\": {{review_specialty_a}},\n  \"years_of_experience\": 1,\n  \"is_available\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"review_doctor_b\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create available doctor C",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "http://127.0.0.1:8001/doctors",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"full_name\": \"Review Doctor C\",\n  \"email\": \"review@example.com\",\n  \"phone\": \"0000000000\",\n  \"specialty_id\": {{review_specialty_b}},\n  \"years_of_experience\": 1,\n  \"is_available\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () { pm.response.to.have.status(201); });",
+                  "if (pm.response.code === 201) { pm.collectionVariables.set(\"review_doctor_c\", pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List doctors without a filter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://127.0.0.1:8001/doctors"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Returns a list\", function () { pm.expect(pm.response.json()).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter available doctors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://127.0.0.1:8001/doctors?is_available=true&limit=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Only available doctors\", function () { const doctors = pm.response.json(); pm.expect(doctors.length).to.be.above(0); doctors.forEach(function (doctor) { pm.expect(doctor.is_available).to.eql(true); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter unavailable doctors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://127.0.0.1:8001/doctors?is_available=false&limit=100"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Only unavailable doctors\", function () { const doctors = pm.response.json(); pm.expect(doctors.length).to.be.above(0); doctors.forEach(function (doctor) { pm.expect(doctor.is_available).to.eql(false); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Paginate available doctors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://127.0.0.1:8001/doctors?is_available=true&limit=1&offset=1"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"One available doctor after offset\", function () { const doctors = pm.response.json(); pm.expect(doctors).to.have.lengthOf(1); pm.expect(doctors[0].is_available).to.eql(true); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get first specialty doctors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://127.0.0.1:8001/specialties/{{review_specialty_a}}/doctors"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Only doctors from the first specialty\", function () { const doctors = pm.response.json(); const expected = [Number(pm.collectionVariables.get(\"review_doctor_a\")), Number(pm.collectionVariables.get(\"review_doctor_b\"))]; pm.expect(doctors.map(function (doctor) { return doctor.id; })).to.eql(expected); doctors.forEach(function (doctor) { pm.expect(doctor.specialty_id).to.eql(Number(pm.collectionVariables.get(\"review_specialty_a\"))); }); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get second specialty doctors",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://127.0.0.1:8001/specialties/{{review_specialty_b}}/doctors"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Only doctor C belongs to this specialty\", function () { const doctors = pm.response.json(); pm.expect(doctors.map(function (doctor) { return doctor.id; })).to.eql([Number(pm.collectionVariables.get(\"review_doctor_c\"))]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject invalid availability filter",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://127.0.0.1:8001/doctors?is_available=unknown"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete review doctor A",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://127.0.0.1:8001/doctors/{{review_doctor_a}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete review doctor B",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://127.0.0.1:8001/doctors/{{review_doctor_b}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete review doctor C",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://127.0.0.1:8001/doctors/{{review_doctor_c}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete review specialty A",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://127.0.0.1:8001/specialties/{{review_specialty_a}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete review specialty B",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "http://127.0.0.1:8001/specialties/{{review_specialty_b}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

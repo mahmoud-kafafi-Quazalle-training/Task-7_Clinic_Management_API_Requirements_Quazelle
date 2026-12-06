@@ -23,8 +23,13 @@ def create_doctor(request: DoctorCreate, controller: Controller) -> Doctor:
 
 
 @router.get("", response_model=list[DoctorResponse])
-def get_doctors(controller: Controller, limit: Limit = 10, offset: Offset = 0) -> list[Doctor]:
-    return controller.get_all(limit, offset)
+def get_doctors(
+    controller: Controller,
+    limit: Limit = 10,
+    offset: Offset = 0,
+    is_available: bool | None = None,
+) -> list[Doctor]:
+    return controller.get_all(limit, offset, is_available)
 
 
 @router.get("/{doctor_id}", response_model=DoctorResponse)
