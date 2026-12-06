@@ -2,6 +2,10 @@ import sqlite3
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.database import initialize_database
+from app.controllers.patient import PatientController
+from app.repositories.patient import PatientRepository
+from app.services.patient import PatientService
+from app.routers.patients import router as patients_router
 from app.controllers.doctor import DoctorController
 from app.repositories.doctor import DoctorRepository
 from app.services.doctor import DoctorService
@@ -32,6 +36,9 @@ def create_app() -> FastAPI:
     doctor_service = DoctorService(DoctorRepository(), specialty_repository)
     application.state.doctor_controller = DoctorController(doctor_service)
     application.include_router(doctors_router)
+    patient_service = PatientService(PatientRepository())
+    application.state.patient_controller = PatientController(patient_service)
+    application.include_router(patients_router)
     application.add_exception_handler(NotFoundError, handle_not_found)
     application.add_exception_handler(InvalidInputError, handle_invalid_input)
     application.add_exception_handler(ConflictError, handle_conflict)
