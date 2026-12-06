@@ -1,3 +1,4 @@
+from app.constants.appointment_status import AppointmentStatus
 import sqlite3
 from app.exceptions import NotFoundError, InvalidInputError, ConflictError
 from app.models.doctor import Doctor
@@ -102,6 +103,11 @@ class DoctorService:
         doctor_id: int,
         limit: int,
         offset: int,
+        status: AppointmentStatus | None = None,
     ) -> list[dict]:
         self.get_by_id(doctor_id)
-        return self._repository.get_appointments(doctor_id, limit, offset)
+        status_value = None
+        if status is not None:
+            status_value = status.value
+        return self._repository.get_appointments(doctor_id, limit, offset, status_value)
+
