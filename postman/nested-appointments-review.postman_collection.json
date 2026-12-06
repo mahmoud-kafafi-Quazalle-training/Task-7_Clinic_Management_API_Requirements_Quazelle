@@ -1,0 +1,179 @@
+{
+  "info": {
+    "name": "Nested appointments review",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Set doctor_id and patient_id to existing records before running these read-only requests."
+  },
+  "variable": [
+    {
+      "key": "doctor_id",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "patient_id",
+      "value": "1",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "doctor appointments: all statuses",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://127.0.0.1:8001/doctors/{{doctor_id}}/appointments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Rows belong to this doctor\", function () { const rows = pm.response.json(); rows.forEach(function (row) { pm.expect(row.doctor_id).to.eql(Number(pm.collectionVariables.get(\"doctor_id\")));  }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "doctor appointments: Pending",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://127.0.0.1:8001/doctors/{{doctor_id}}/appointments?status=Pending&limit=1&offset=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Rows belong to this doctor and match status\", function () { const rows = pm.response.json(); pm.expect(rows.length).to.be.at.most(1); rows.forEach(function (row) { pm.expect(row.doctor_id).to.eql(Number(pm.collectionVariables.get(\"doctor_id\"))); pm.expect(row.status).to.eql(\"Pending\"); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "doctor appointments: Confirmed",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://127.0.0.1:8001/doctors/{{doctor_id}}/appointments?status=Confirmed&limit=1&offset=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Rows belong to this doctor and match status\", function () { const rows = pm.response.json(); pm.expect(rows.length).to.be.at.most(1); rows.forEach(function (row) { pm.expect(row.doctor_id).to.eql(Number(pm.collectionVariables.get(\"doctor_id\"))); pm.expect(row.status).to.eql(\"Confirmed\"); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "doctor appointments: unknown",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://127.0.0.1:8001/doctors/{{doctor_id}}/appointments?status=unknown&limit=1&offset=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "patient appointments: all statuses",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://127.0.0.1:8001/patients/{{patient_id}}/appointments"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Rows belong to this patient\", function () { const rows = pm.response.json(); rows.forEach(function (row) { pm.expect(row.patient_id).to.eql(Number(pm.collectionVariables.get(\"patient_id\")));  }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "patient appointments: Pending",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://127.0.0.1:8001/patients/{{patient_id}}/appointments?status=Pending&limit=1&offset=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Rows belong to this patient and match status\", function () { const rows = pm.response.json(); pm.expect(rows.length).to.be.at.most(1); rows.forEach(function (row) { pm.expect(row.patient_id).to.eql(Number(pm.collectionVariables.get(\"patient_id\"))); pm.expect(row.status).to.eql(\"Pending\"); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "patient appointments: Confirmed",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://127.0.0.1:8001/patients/{{patient_id}}/appointments?status=Confirmed&limit=1&offset=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+              "pm.test(\"Rows belong to this patient and match status\", function () { const rows = pm.response.json(); pm.expect(rows.length).to.be.at.most(1); rows.forEach(function (row) { pm.expect(row.patient_id).to.eql(Number(pm.collectionVariables.get(\"patient_id\"))); pm.expect(row.status).to.eql(\"Confirmed\"); }); });"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "patient appointments: unknown",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://127.0.0.1:8001/patients/{{patient_id}}/appointments?status=unknown&limit=1&offset=0"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"HTTP 422\", function () { pm.response.to.have.status(422); });"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

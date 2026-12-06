@@ -97,3 +97,7 @@ GET http://127.0.0.1:8001/specialties/2/doctors?is_available=false&limit=10&offs
 ```
 
 Availability filtering is also supported within one specialty. Omitting the filter returns all doctors in that specialty. Filtering happens before pagination. A missing specialty still returns 404; an existing specialty with no matching doctors returns an empty list. The doctors review collection includes both availability values on this nested path.
+
+For appointments, use `GET /doctors/{doctor_id}/appointments?status=Pending` or `GET /patients/{patient_id}/appointments?status=Confirmed`. Status is optional and accepts Pending, Confirmed, Completed or Cancelled. Omitting it returns all appointments for that parent. Filters combine with `limit` and `offset` and never change the parent scope. Missing parents return 404; no matches return an empty list. Invalid status values are rejected by FastAPI validation with 422.
+
+For Postman examples, import `postman/nested-appointments-review.postman_collection.json` and set its `doctor_id` and `patient_id` collection variables to existing records. The example URLs use `http://127.0.0.1:8001` directly. These requests are read-only and have not been run in Postman during this change. Run the offline checks using `python -m unittest discover -s tests -v`.

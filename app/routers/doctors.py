@@ -1,3 +1,4 @@
+from app.constants.appointment_status import AppointmentStatus
 from typing import Annotated
 from fastapi import APIRouter, Depends, Path, Query, Request, Response, status
 from app.controllers.doctor import DoctorController
@@ -54,5 +55,7 @@ def get_doctor_appointments(
     controller: Controller,
     limit: Limit = 10,
     offset: Offset = 0,
+    status: AppointmentStatus | None = None,
 ) -> list[dict]:
-    return controller.get_appointments(doctor_id, limit, offset)
+    return controller.get_appointments(doctor_id, limit, offset, status)
+
