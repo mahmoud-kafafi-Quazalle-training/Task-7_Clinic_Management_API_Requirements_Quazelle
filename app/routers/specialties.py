@@ -52,5 +52,7 @@ def get_specialty_doctors(
     controller: Controller,
     limit: Limit = 10,
     offset: Offset = 0,
+    is_available: bool | None = None,
 ) -> list[dict]:
-    return controller.get_doctors(specialty_id, limit, offset)
+    return controller.get_doctors(specialty_id, limit, offset, is_available)
+

@@ -299,6 +299,46 @@
           ]
         },
         {
+          "name": "Filter available doctors within first specialty",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://127.0.0.1:8001/specialties/{{review_specialty_a}}/doctors?is_available=true&limit=1&offset=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Specialty and availability filters combine\", function () { const doctors = pm.response.json(); pm.expect(doctors.map(function (doctor) { return doctor.id; })).to.eql([Number(pm.collectionVariables.get(\"review_doctor_a\"))]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Filter unavailable doctors within first specialty",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "http://127.0.0.1:8001/specialties/{{review_specialty_a}}/doctors?is_available=false&limit=1&offset=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Specialty and availability filters combine\", function () { const doctors = pm.response.json(); pm.expect(doctors.map(function (doctor) { return doctor.id; })).to.eql([Number(pm.collectionVariables.get(\"review_doctor_b\"))]); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "Reject invalid availability filter",
           "request": {
             "method": "GET",

@@ -77,9 +77,24 @@ class DoctorFilterTests(unittest.TestCase):
         result = self.specialties.get_doctors(self.second_specialty.id, 10, 0)
         self.assertEqual([doctor["id"] for doctor in result], [self.other_doctor.id])
 
+    def test_nested_availability_filter_preserves_specialty_scope(self):
+        for available, expected in (
+            (True, self.available_doctor.id),
+            (False, self.unavailable_doctor.id),
+        ):
+            with self.subTest(is_available=available):
+                result = self.specialties.get_doctors(self.first_specialty.id, 10, 0, available)
+                self.assertEqual([doctor["id"] for doctor in result], [expected])
+        self.assertEqual(self.specialties.get_doctors(self.second_specialty.id, 10, 0, False), [])
+
+    def test_nested_pagination_applies_after_filtering(self):
+        result = self.specialties.get_doctors(self.first_specialty.id, 1, 0, False)
+        self.assertEqual([doctor["id"] for doctor in result], [self.unavailable_doctor.id])
+        self.assertEqual(self.specialties.get_doctors(self.first_specialty.id, 1, 1, False), [])
+
     def test_nested_resource_checks_parent_exists(self):
         with self.assertRaises(NotFoundError):
-            self.specialties.get_doctors(self.second_specialty.id + 1, 10, 0)
+            self.specialties.get_doctors(self.second_specialty.id + 1, 10, 0, True)
 
     def test_routes_document_filter_and_nested_resource(self):
         paths = self.app.openapi()["paths"]
@@ -87,9 +102,13 @@ class DoctorFilterTests(unittest.TestCase):
         availability = next(item for item in parameters if item["name"] == "is_available")
         self.assertEqual(availability["in"], "query")
         self.assertFalse(availability["required"])
-        self.assertIn("/specialties/{specialty_id}/doctors", paths)
+        nested = paths["/specialties/{specialty_id}/doctors"]["get"]["parameters"]
+        availability = next(item for item in nested if item["name"] == "is_available")
+        self.assertEqual(availability["in"], "query")
+        self.assertFalse(availability["required"])
         self.assertNotIn("/doctors/{specialty_id}", paths)
 
 
 if __name__ == "__main__":
     unittest.main()
+
