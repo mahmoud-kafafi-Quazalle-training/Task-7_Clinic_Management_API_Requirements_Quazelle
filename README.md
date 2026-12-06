@@ -28,12 +28,15 @@ Startup creates the required tables in `data/clinic.sqlite3`. Git excludes the d
 ## Modules in this branch
 
 - Specialties
+- Doctors
 
 Each module provides POST/GET on its plural collection URL and GET/PUT/DELETE on `/{id}`. PUT replaces all editable fields. Lists accept `limit` (1..100, default 10) and `offset` (nonnegative, default 0), ordered by ID.
 
 Creation returns 201, reads/updates 200, and deletion 204 with no body. Missing records return 404, invalid input 422, and relationship conflicts 409. Names are trimmed and cannot be blank. IDs come from SQLite AUTOINCREMENT.
 
 GET `/specialties/{id}/doctors` lists linked doctors. Deleting a specialty with doctors returns 409.
+
+Doctors require an existing specialty. Experience cannot be negative. GET `/doctors/{id}/appointments` lists their appointments; it returns an empty list before the appointments table exists. Doctors with appointments cannot be deleted.
 
 ## Postman
 
@@ -49,3 +52,32 @@ Import `postman/clinic-management.postman_collection.json` and set `base_url` to
 | appointments-management | patients-management | Implement appointments management |
 
 Later branches include the earlier work. Each feature's implementation and readability changes are grouped in its named commit.
+
+## Resource relationships
+
+`GET /doctors/{doctor_id}` identifies one doctor. `GET /specialties/{specialty_id}/doctors` lists doctors belonging to one specialty. When creating or updating a doctor, `specialty_id` belongs in the JSON body. Pagination uses the optional `limit` and `offset` query parameters.
+
+## Doctor availability filter
+
+`GET /doctors` returns all doctors. Add `is_available=true` to return available doctors or `is_available=false` to return unavailable doctors. This optional query filter combines with `limit` and `offset`:
+
+```text
+GET http://127.0.0.1:8001/doctors?is_available=true
+GET http://127.0.0.1:8001/doctors?is_available=false&limit=10&offset=0
+GET http://127.0.0.1:8001/specialties/2/doctors
+```
+
+The nested specialty path identifies the parent resource; availability is an optional filter on the doctors list. Both true and false are filter values; omitting the query parameter leaves the list unfiltered.
+
+Run the offline layer/database checks with `python -m unittest discover -s tests -v`. For HTTP testing, import `postman/doctors-review.postman_collection.json` into Postman. Run its folder in order: it creates fictional fixtures, verifies availability and specialty relationships, then deletes only those fixtures. The collection is included but has not been executed in Postman as part of this change.
+
+## Nested resource filters
+
+Use the parent ID in the path and optional filters in the query string:
+
+```text
+GET http://127.0.0.1:8001/specialties/2/doctors?is_available=true
+GET http://127.0.0.1:8001/specialties/2/doctors?is_available=false&limit=10&offset=0
+```
+
+Availability filtering is also supported within one specialty. Omitting the filter returns all doctors in that specialty. Filtering happens before pagination. A missing specialty still returns 404; an existing specialty with no matching doctors returns an empty list. The doctors review collection includes both availability values on this nested path.
