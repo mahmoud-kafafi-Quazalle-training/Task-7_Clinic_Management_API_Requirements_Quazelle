@@ -50,8 +50,13 @@ class DoctorService:
             raise NotFoundError("Doctor not found.")
         return doctor
 
-    def get_all(self, limit: int, offset: int) -> list[Doctor]:
-        return self._repository.get_all(limit, offset)
+    def get_all(
+        self,
+        limit: int,
+        offset: int,
+        is_available: bool | None = None,
+    ) -> list[Doctor]:
+        return self._repository.get_all(limit, offset, is_available)
 
     def update(
         self,
