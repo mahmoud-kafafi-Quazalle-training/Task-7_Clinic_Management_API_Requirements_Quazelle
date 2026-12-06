@@ -72,3 +72,17 @@ The reviewed stages passed 12, 26, 36 and 64 offline checks respectively. These 
 ## Resource relationships
 
 `GET /doctors/{doctor_id}` identifies one doctor. `GET /specialties/{specialty_id}/doctors` lists doctors belonging to one specialty. When creating or updating a doctor, `specialty_id` belongs in the JSON body. Pagination uses the optional `limit` and `offset` query parameters.
+
+## Doctor availability filter
+
+`GET /doctors` returns all doctors. Add `is_available=true` to return available doctors or `is_available=false` to return unavailable doctors. This optional query filter combines with `limit` and `offset`:
+
+```text
+GET http://127.0.0.1:8001/doctors?is_available=true
+GET http://127.0.0.1:8001/doctors?is_available=false&limit=10&offset=0
+GET http://127.0.0.1:8001/specialties/2/doctors
+```
+
+The nested specialty path identifies the parent resource; availability is an optional filter on the doctors list. Both true and false are filter values; omitting the query parameter leaves the list unfiltered.
+
+Run the offline layer/database checks with `python -m unittest discover -s tests -v`. For HTTP testing, import `postman/doctors-review.postman_collection.json` into Postman. Run its folder in order: it creates fictional fixtures, verifies availability and specialty relationships, then deletes only those fixtures. The collection is included but has not been executed in Postman as part of this change.

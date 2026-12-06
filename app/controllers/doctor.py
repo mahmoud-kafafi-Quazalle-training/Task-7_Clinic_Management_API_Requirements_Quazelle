@@ -20,8 +20,13 @@ class DoctorController:
     def get_by_id(self, doctor_id: int) -> Doctor:
         return self._service.get_by_id(doctor_id)
 
-    def get_all(self, limit: int, offset: int) -> list[Doctor]:
-        return self._service.get_all(limit, offset)
+    def get_all(
+        self,
+        limit: int,
+        offset: int,
+        is_available: bool | None = None,
+    ) -> list[Doctor]:
+        return self._service.get_all(limit, offset, is_available)
 
     def update(self, doctor_id: int, request: DoctorUpdate) -> Doctor:
         return self._service.update(
