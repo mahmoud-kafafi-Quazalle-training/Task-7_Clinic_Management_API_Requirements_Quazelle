@@ -73,3 +73,14 @@ GET http://127.0.0.1:8001/specialties/2/doctors
 The nested specialty path identifies the parent resource; availability is an optional filter on the doctors list. Both true and false are filter values; omitting the query parameter leaves the list unfiltered.
 
 Run the offline layer/database checks with `python -m unittest discover -s tests -v`. For HTTP testing, import `postman/doctors-review.postman_collection.json` into Postman. Run its folder in order: it creates fictional fixtures, verifies availability and specialty relationships, then deletes only those fixtures. The collection is included but has not been executed in Postman as part of this change.
+
+## Nested resource filters
+
+Use the parent ID in the path and optional filters in the query string:
+
+```text
+GET http://127.0.0.1:8001/specialties/2/doctors?is_available=true
+GET http://127.0.0.1:8001/specialties/2/doctors?is_available=false&limit=10&offset=0
+```
+
+Availability filtering is also supported within one specialty. Omitting the filter returns all doctors in that specialty. Filtering happens before pagination. A missing specialty still returns 404; an existing specialty with no matching doctors returns an empty list. The doctors review collection includes both availability values on this nested path.
