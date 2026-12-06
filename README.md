@@ -1,3 +1,51 @@
 # Clinic Management API
 
-Backend training project for Quazelle Task 7.
+Quazelle backend training. Python 3.10+, FastAPI, Pydantic 2, SQLite through Python's sqlite3 module.
+
+## Run
+
+Open the repository folder, then run:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
+```
+
+Startup creates the required tables in `data/clinic.sqlite3`. Git excludes the database. Data persists across restarts. Open `/docs` for the API documentation.
+
+## Request flow
+
+1. Router defines the URL, method and HTTP response.
+2. Schema checks the request types and allowed values.
+3. Controller passes the validated fields to the service.
+4. Service checks business rules and coordinates repositories.
+5. Repository runs SQL and converts database rows to model objects.
+6. Database opens connections and creates tables. Model holds entity fields.
+
+`app/main.py` passes dependencies into constructors (`__init__`). FastAPI `Depends` retrieves each controller from application state. `Annotated` attaches validation or a dependency to a parameter type. Error classes and handlers provide consistent responses. `try/finally` closes each connection, including when a query fails; writes commit or roll back. SQL values use placeholders. List comprehensions convert each returned row into an object.
+
+## Modules in this branch
+
+- Specialties
+
+Each module provides POST/GET on its plural collection URL and GET/PUT/DELETE on `/{id}`. PUT replaces all editable fields. Lists accept `limit` (1..100, default 10) and `offset` (nonnegative, default 0), ordered by ID.
+
+Creation returns 201, reads/updates 200, and deletion 204 with no body. Missing records return 404, invalid input 422, and relationship conflicts 409. Names are trimmed and cannot be blank. IDs come from SQLite AUTOINCREMENT.
+
+GET `/specialties/{id}/doctors` lists linked doctors. Deleting a specialty with doctors returns 409.
+
+## Postman
+
+Import `postman/clinic-management.postman_collection.json` and set `base_url` to `http://127.0.0.1:8001`. Run a module folder in order so setup requests save the IDs used later. Requests include assertions and fictional fixtures. A collection being included does not mean it has been executed. A failed run can leave test fixtures behind.
+
+## Feature branches
+
+| Branch | Based on | Commit |
+|---|---|---|
+| specialties-management | main | Implement specialties management |
+| doctors-management | specialties-management | Implement doctors management |
+| patients-management | doctors-management | Implement patients management |
+| appointments-management | patients-management | Implement appointments management |
+
+Later branches include the earlier work. Each feature's implementation and readability changes are grouped in its named commit.
