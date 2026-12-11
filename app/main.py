@@ -1,0 +1,36 @@
+import sqlite3
+from contextlib import asynccontextmanager
+from fastapi import FastAPI
+from app.database import initialize_database
+from app.controllers.specialty import SpecialtyController
+from app.repositories.specialty import SpecialtyRepository
+from app.services.specialty import SpecialtyService
+from app.routers.specialties import router as specialties_router
+from app.exceptions import NotFoundError, InvalidInputError, ConflictError
+from app.handlers.not_found import handle_not_found
+from app.handlers.invalid_input import handle_invalid_input
+from app.handlers.conflict import handle_conflict
+from app.handlers.database_error import handle_database_error
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    initialize_database()
+    yield
+
+
+def create_app() -> FastAPI:
+    application = FastAPI(title="Clinic Management API", lifespan=lifespan)
+    # Constructor injection: each layer receives the object it uses.
+    specialty_repository = SpecialtyRepository()
+    specialty_service = SpecialtyService(specialty_repository)
+    application.state.specialty_controller = SpecialtyController(specialty_service)
+    application.add_exception_handler(NotFoundError, handle_not_found)
+    application.add_exception_handler(InvalidInputError, handle_invalid_input)
+    application.add_exception_handler(ConflictError, handle_conflict)
+    application.add_exception_handler(sqlite3.Error, handle_database_error)
+    application.include_router(specialties_router)
+    return application
+
+
+app = create_app()
