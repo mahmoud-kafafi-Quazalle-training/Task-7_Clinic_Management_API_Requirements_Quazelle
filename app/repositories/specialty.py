@@ -1,131 +1,126 @@
-import sqlite3
-from app.database import get_connection
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 from app.models.specialty import Specialty
+from app.models.doctor import Doctor
 
 
 class SpecialtyRepository:
-    def _to_model(self, row: sqlite3.Row) -> Specialty:
-        return Specialty(row["id"], row["name"], row["description"])
+    # Keep the database Session used by this request.
+    def __init__(self, db: Session) -> None:
+        self.db = db
 
-    def create(self, name: str, description: str) -> Specialty:
-        connection = get_connection()
+    # Save the transaction, or undo it if saving fails.
+    def _commit(self) -> None:
         try:
-            cursor = connection.execute(
-                "INSERT INTO specialties (name, description) VALUES (?, ?)",
-                (name, description),
-            )
-            specialty = Specialty(int(cursor.lastrowid), name, description)
-            connection.commit()
-            return specialty
-        except sqlite3.Error:
-            connection.rollback()
+            self.db.commit()
+        except Exception:
+            self.db.rollback()
             raise
-        finally:
-            connection.close()
 
+    # Create and save one specialty.
+    def create(
+        self,
+        name: str,
+        description: str,
+    ) -> Specialty:
+        specialty = Specialty(
+            name=name,
+            description=description,
+        )
+
+        self.db.add(specialty)
+        self._commit()
+        self.db.refresh(specialty)
+        return specialty
+
+    # Find one specialty by its ID.
     def get_by_id(self, specialty_id: int) -> Specialty | None:
-        connection = get_connection()
-        try:
-            row = connection.execute(
-                "SELECT id, name, description FROM specialties WHERE id = ?",
-                (specialty_id,),
-            ).fetchone()
-            if row is None:
-                return None
-            return self._to_model(row)
-        finally:
-            connection.close()
+        return self.db.get(Specialty, specialty_id)
 
-    def get_all(self, limit: int, offset: int) -> list[Specialty]:
-        connection = get_connection()
-        try:
-            rows = connection.execute(
-                "SELECT id, name, description FROM specialties ORDER BY id LIMIT ? OFFSET ?",
-                (limit, offset),
-            ).fetchall()
-            return [self._to_model(row) for row in rows]
-        finally:
-            connection.close()
+    # Read a page of specialty records after applying filters.
+    def get_all(
+        self,
+        limit: int,
+        offset: int,
+    ) -> list[Specialty]:
+        statement = select(Specialty)
 
+        statement = statement.order_by(Specialty.id)
+        statement = statement.limit(limit)
+        statement = statement.offset(offset)
+
+        results = self.db.scalars(statement)
+        return list(results)
+
+    # Find the specialty, change its fields, and save it.
     def update(
         self,
         specialty_id: int,
         name: str,
         description: str,
     ) -> Specialty | None:
-        connection = get_connection()
-        try:
-            cursor = connection.execute(
-                "UPDATE specialties SET name = ?, description = ? WHERE id = ?",
-                (name, description, specialty_id),
-            )
-            connection.commit()
-            if cursor.rowcount == 0:
-                return None
-            return Specialty(specialty_id, name, description)
-        except sqlite3.Error:
-            connection.rollback()
-            raise
-        finally:
-            connection.close()
+        specialty = self.get_by_id(specialty_id)
 
-    def _doctors_table_exists(self, connection: sqlite3.Connection) -> bool:
-        return connection.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'doctors'"
-        ).fetchone() is not None
+        if specialty is None:
+            return None
 
+        specialty.name = name
+        specialty.description = description
+
+        self._commit()
+        self.db.refresh(specialty)
+        return specialty
+
+    # Delete the record if it exists. Database rules protect related records.
+    def delete(self, specialty_id: int) -> bool:
+        specialty = self.get_by_id(specialty_id)
+
+        if specialty is None:
+            return False
+
+        self.db.delete(specialty)
+        self._commit()
+        return True
+
+    # Read records linked to this specialty, with optional filtering.
     def get_doctors(
         self,
         specialty_id: int,
         limit: int,
         offset: int,
         is_available: bool | None = None,
-    ) -> list[dict]:
-        connection = get_connection()
-        try:
-            # No doctors exist until the doctors module creates its table.
-            if not self._doctors_table_exists(connection):
-                return []
-            query = "SELECT * FROM doctors WHERE specialty_id = ?"
-            values = [specialty_id]
-            if is_available is not None:
-                query += " AND is_available = ?"
-                values.append(is_available)
-            query += " ORDER BY id LIMIT ? OFFSET ?"
-            values.extend([limit, offset])
-            rows = connection.execute(query, values).fetchall()
-            return [dict(row) for row in rows]
-        finally:
-            connection.close()
+    ) -> list[dict[str, object]]:
+        statement = select(Doctor)
+        statement = statement.where(Doctor.specialty_id == specialty_id)
 
+        if is_available is not None:
+            statement = statement.where(Doctor.is_available == is_available)
+
+        statement = statement.order_by(Doctor.id)
+        statement = statement.limit(limit)
+        statement = statement.offset(offset)
+
+        records = self.db.scalars(statement)
+        results = []
+
+        for doctor in records:
+            results.append({
+                "id": doctor.id,
+                "full_name": doctor.full_name,
+                "email": doctor.email,
+                "phone": doctor.phone,
+                "specialty_id": doctor.specialty_id,
+                "years_of_experience": doctor.years_of_experience,
+                "is_available": doctor.is_available,
+            })
+
+        return results
+
+    # Check whether this specialty still has doctors.
     def has_doctors(self, specialty_id: int) -> bool:
-        connection = get_connection()
-        try:
-            if not self._doctors_table_exists(connection):
-                return False
-            return connection.execute(
-                "SELECT 1 FROM doctors WHERE specialty_id = ? LIMIT 1", (specialty_id,)
-            ).fetchone() is not None
-        finally:
-            connection.close()
+        statement = select(Doctor.id)
+        statement = statement.where(Doctor.specialty_id == specialty_id)
+        statement = statement.limit(1)
 
-    def delete(self, specialty_id: int) -> bool:
-        connection = get_connection()
-        try:
-            # Keep the relationship check and deletion in one write transaction.
-            connection.execute("BEGIN IMMEDIATE")
-            if self._doctors_table_exists(connection):
-                linked = connection.execute(
-                    "SELECT 1 FROM doctors WHERE specialty_id = ? LIMIT 1", (specialty_id,)
-                ).fetchone()
-                if linked:
-                    raise sqlite3.IntegrityError("Specialty is referenced by doctors")
-            cursor = connection.execute("DELETE FROM specialties WHERE id = ?", (specialty_id,))
-            connection.commit()
-            return cursor.rowcount > 0
-        except sqlite3.Error:
-            connection.rollback()
-            raise
-        finally:
-            connection.close()
-
+        doctor_id = self.db.scalar(statement)
+        return doctor_id is not None

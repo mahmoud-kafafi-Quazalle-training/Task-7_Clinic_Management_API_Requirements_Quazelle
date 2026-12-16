@@ -1,70 +1,54 @@
-import sqlite3
 from pathlib import Path
 
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
+
+# All table models inherit from this class.
+class Base(DeclarativeBase):
+    pass
+
+
+# Keep the database inside the project's data folder.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
-DATABASE_PATH = PROJECT_ROOT / "data" / "clinic.sqlite3"
+DATABASE_FOLDER = PROJECT_ROOT / "data"
+DATABASE_FOLDER.mkdir(exist_ok=True)
+
+DATABASE_FILE = DATABASE_FOLDER / "clinic-sqlalchemy.sqlite3"
 
 
-def get_connection() -> sqlite3.Connection:
-    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-
-    connection = sqlite3.connect(DATABASE_PATH)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-
-    return connection
+# Set the database file and SQLite connection settings.
+engine = create_engine(
+    "sqlite:///" + DATABASE_FILE.as_posix(),
+    connect_args={"check_same_thread": False},
+)
 
 
-def initialize_database() -> None:
-    connection = get_connection()
+# Check foreign keys whenever SQLite opens a connection.
+def enable_foreign_keys(connection, record):
+    cursor = connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+
+event.listen(engine, "connect", enable_foreign_keys)
+
+
+# Create a factory for database sessions.
+SessionLocal = sessionmaker(
+    bind=engine,
+    expire_on_commit=False,
+)
+
+
+# Open a session, undo failed work, and close the session.
+def get_db():
+    db = SessionLocal()
 
     try:
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS specialties (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                description TEXT NOT NULL
-            )
-        """)
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS doctors (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                specialty_id INTEGER NOT NULL REFERENCES specialties(id) ON DELETE RESTRICT,
-                years_of_experience INTEGER NOT NULL CHECK(years_of_experience >= 0),
-                is_available INTEGER NOT NULL CHECK(is_available IN (0, 1))
-            )
-        """)
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS patients (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                date_of_birth TEXT NOT NULL,
-                gender TEXT NOT NULL
-            )
-        """)
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS appointments (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                doctor_id INTEGER NOT NULL REFERENCES doctors(id) ON DELETE RESTRICT,
-                patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE RESTRICT,
-                appointment_date TEXT NOT NULL,
-                appointment_time TEXT NOT NULL,
-                reason TEXT NOT NULL,
-                status TEXT NOT NULL CHECK(status IN ('Pending', 'Confirmed', 'Completed', 'Cancelled')),
-                UNIQUE(doctor_id, appointment_date, appointment_time),
-                UNIQUE(patient_id, appointment_date, appointment_time)
-            )
-        """)
-        connection.commit()
-    except sqlite3.Error:
-        connection.rollback()
+        yield db
+    except Exception:
+        db.rollback()
         raise
     finally:
-        connection.close()
+        db.close()
