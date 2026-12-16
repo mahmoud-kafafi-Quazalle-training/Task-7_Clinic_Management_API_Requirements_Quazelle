@@ -29,6 +29,7 @@ Startup creates the required tables in `data/clinic.sqlite3`. Git excludes the d
 
 - Specialties
 - Doctors
+- Patients
 
 Each module provides POST/GET on its plural collection URL and GET/PUT/DELETE on `/{id}`. PUT replaces all editable fields. Lists accept `limit` (1..100, default 10) and `offset` (nonnegative, default 0), ordered by ID.
 
@@ -37,6 +38,8 @@ Creation returns 201, reads/updates 200, and deletion 204 with no body. Missing 
 GET `/specialties/{id}/doctors` lists linked doctors. Deleting a specialty with doctors returns 409.
 
 Doctors require an existing specialty. Experience cannot be negative. GET `/doctors/{id}/appointments` lists their appointments; it returns an empty list before the appointments table exists. Doctors with appointments cannot be deleted.
+
+GET `/patients/{id}/appointments` lists the patient's appointments; it returns an empty list before the appointments table exists. Patients with appointments cannot be deleted. Birth dates use Pydantic date validation.
 
 ## Postman
 
