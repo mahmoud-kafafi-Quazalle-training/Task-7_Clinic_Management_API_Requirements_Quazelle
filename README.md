@@ -14,7 +14,7 @@ python -m venv .venv
 
 Open http://127.0.0.1:8001/docs.
 
-The default database is `data/clinic.sqlite3`. `DATABASE_URL` can override it.
+The database is `data/clinic-sqlalchemy.sqlite3`, configured directly in `app/database.py` for this beginner version.
 The sqlalchemy-integration branch continues appointments-management. The original feature
 branches remain separate. GitHub Actions runs the regression tests and migration checks.
 
@@ -22,14 +22,7 @@ branches remain separate. GitHub Actions runs the regression tests and migration
 
 The initial migration is for a **new, empty database**. Do not apply it to an existing legacy database
 or stamp an existing database without verifying its schema. Keep a backup of an existing SQLite file.
-To try this version alongside existing data, use a new file:
-
-```powershell
-$env:DATABASE_URL = "sqlite:///./data/clinic-sqlalchemy.sqlite3"
-.\.venv\Scripts\python.exe -m alembic upgrade head
-```
-
-Set the same URL when starting the server. Old data is not automatically imported.
+This version uses `data/clinic-sqlalchemy.sqlite3` separately from the legacy `data/clinic.sqlite3` file. Run `python -m alembic upgrade head` before starting the API. Old data is not automatically imported.
 Dates/times remain ISO strings in persistence to preserve the previous service contracts and slot normalization.
 Pydantic request/response schemas still validate date/time types.
 

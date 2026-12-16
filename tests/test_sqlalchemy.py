@@ -1,3 +1,4 @@
+from tests.database_helpers import create_test_engine
 """Behavior checks use disposable SQLite databases, never user data."""
 import tempfile
 import unittest
@@ -10,7 +11,7 @@ from alembic import command
 from alembic.config import Config
 from alembic.migration import MigrationContext
 from alembic.autogenerate import compare_metadata
-from app.database import Base, build_engine, get_db
+from app.database import Base, get_db
 from app.main import create_app
 from app.models import Specialty, Doctor, Patient, Appointment
 from app.repositories.specialty import SpecialtyRepository
@@ -21,7 +22,7 @@ class ClinicTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.url = "sqlite:///" + (Path(self.temp.name) / "test.db").as_posix()
-        self.engine = build_engine(self.url)
+        self.engine = create_test_engine(self.url)
         Base.metadata.create_all(self.engine)
         self.sessions = sessionmaker(bind=self.engine, expire_on_commit=False)
         self.app = create_app()
@@ -145,7 +146,7 @@ class MigrationTests(unittest.TestCase):
     def test_upgrade_no_drift_downgrade_and_reupgrade(self):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as directory:
-            engine = build_engine("sqlite:///" + (Path(directory) / "migration.db").as_posix())
+            engine = create_test_engine("sqlite:///" + (Path(directory) / "migration.db").as_posix())
             config = Config(str(Path(__file__).resolve().parents[1] / "alembic.ini"))
             try:
                 with patch("app.database.engine", engine):

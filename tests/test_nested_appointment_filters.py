@@ -1,3 +1,4 @@
+from tests.database_helpers import create_test_engine
 import tempfile
 import unittest
 from pathlib import Path
@@ -20,7 +21,7 @@ class NestedAppointmentFilterTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        engine = database.build_engine("sqlite:///" + (Path(directory.name) / "clinic.sqlite3").as_posix())
+        engine = create_test_engine("sqlite:///" + (Path(directory.name) / "clinic.sqlite3").as_posix())
         self.addCleanup(engine.dispose)
         database.Base.metadata.create_all(engine)
         db = sessionmaker(bind=engine, expire_on_commit=False)()

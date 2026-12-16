@@ -282,7 +282,7 @@ Controller تستقبل القيم وتستدعي Service. Service تطبق قا
 
 فعّل `.venv` المختار في VS Code. ثبّت `requirements-dev.txt` مرة واحدة. شغّل التطبيق بواسطة `run-clinic.ps1` أو `python -m uvicorn app.main:app --reload` من جذر المشروع. افتح `/docs` لتجربة API.
 
-لتشغيل الاختبارات: `python -m pytest -q tests`. لفحص الترحيلات على قاعدة اختبار منفصلة: عيّن `DATABASE_URL` إلى ملف مؤقت ثم نفذ `python -m alembic upgrade head` و`python -m alembic check`. لا تشغّل downgrade على ملف `data/clinic.sqlite3` الحقيقي.
+قاعدة البيانات الحالية هي `data/clinic-sqlalchemy.sqlite3` ويحددها `app/database.py` مباشرة. شغّل `python -m unittest discover -s tests -v` للاختبارات، و`python -m alembic upgrade head` لإنشاء الجداول. هذه النسخة المبسطة لا تقرأ متغير `DATABASE_URL`. لا تشغّل downgrade على بياناتك الفعلية.
 
 ## المصادر وحدود مراجعة الفيديو
 
