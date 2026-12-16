@@ -1,5 +1,5 @@
 from app.constants.appointment_status import AppointmentStatus
-import sqlite3
+from sqlalchemy.exc import IntegrityError
 from app.exceptions import NotFoundError, InvalidInputError, ConflictError
 from app.models.patient import Patient
 from app.repositories.patient import PatientRepository
@@ -68,7 +68,7 @@ class PatientService:
             raise ConflictError("Cannot delete a patient with appointments.")
         try:
             deleted = self._repository.delete(patient_id)
-        except sqlite3.IntegrityError as error:
+        except IntegrityError as error:
             raise ConflictError("Cannot delete a patient with appointments.") from error
         if not deleted:
             raise NotFoundError("Patient not found.")
@@ -85,4 +85,3 @@ class PatientService:
         if status is not None:
             status_value = status.value
         return self._repository.get_appointments(patient_id, limit, offset, status_value)
-

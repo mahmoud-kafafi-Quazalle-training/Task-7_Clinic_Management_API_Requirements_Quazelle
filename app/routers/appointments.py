@@ -8,8 +8,7 @@ from app.schemas.appointment import (
 )
 
 
-def get_appointment_controller(request: Request) -> AppointmentController:
-    return request.app.state.appointment_controller
+from app.dependencies import get_appointment_controller
 
 
 router = APIRouter(prefix="/appointments", tags=["Appointments"])

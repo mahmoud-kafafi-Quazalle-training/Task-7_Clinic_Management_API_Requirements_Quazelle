@@ -1,5 +1,5 @@
 from app.constants.appointment_status import AppointmentStatus
-import sqlite3
+from sqlalchemy.exc import IntegrityError
 from app.exceptions import NotFoundError, InvalidInputError, ConflictError
 from app.models.doctor import Doctor
 from app.repositories.doctor import DoctorRepository
@@ -42,7 +42,7 @@ class DoctorService:
                 years_of_experience,
                 is_available,
             )
-        except sqlite3.IntegrityError as error:
+        except IntegrityError as error:
             raise ConflictError("Doctor specialty is no longer available.") from error
 
     def get_by_id(self, doctor_id: int) -> Doctor:
@@ -81,7 +81,7 @@ class DoctorService:
                 years_of_experience,
                 is_available,
             )
-        except sqlite3.IntegrityError as error:
+        except IntegrityError as error:
             raise ConflictError("Doctor specialty is no longer available.") from error
         if doctor is None:
             raise NotFoundError("Doctor not found.")
@@ -93,7 +93,7 @@ class DoctorService:
             raise ConflictError("Cannot delete a doctor with appointments.")
         try:
             deleted = self._repository.delete(doctor_id)
-        except sqlite3.IntegrityError as error:
+        except IntegrityError as error:
             raise ConflictError("Cannot delete a doctor with appointments.") from error
         if not deleted:
             raise NotFoundError("Doctor not found.")
@@ -110,4 +110,3 @@ class DoctorService:
         if status is not None:
             status_value = status.value
         return self._repository.get_appointments(doctor_id, limit, offset, status_value)
-

@@ -1,7 +1,9 @@
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from sqlalchemy.orm import sessionmaker
+from app.dependencies import (get_specialty_controller, get_doctor_controller,
+                              get_patient_controller, get_appointment_controller)
 
 from app import database
 from app.exceptions import NotFoundError
@@ -14,15 +16,16 @@ class DoctorFilterTests(unittest.TestCase):
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        database_path = Path(directory.name) / "clinic.sqlite3"
-        database_patch = patch.object(database, "DATABASE_PATH", database_path)
-        database_patch.start()
-        self.addCleanup(database_patch.stop)
-        database.initialize_database()
-
+        engine = database.build_engine("sqlite:///" + (Path(directory.name) / "clinic.sqlite3").as_posix())
+        self.addCleanup(engine.dispose)
+        database.Base.metadata.create_all(engine)
+        db = sessionmaker(bind=engine, expire_on_commit=False)()
+        self.addCleanup(db.close)
         self.app = create_app()
-        self.specialties = self.app.state.specialty_controller
-        self.doctors = self.app.state.doctor_controller
+        self.specialties = get_specialty_controller(db)
+        self.doctors = get_doctor_controller(db)
+        self.patients = get_patient_controller(db)
+        self.appointments = get_appointment_controller(db)
         self.first_specialty = self.specialties.create(
             SpecialtyCreate(name="First specialty", description="Test fixture")
         )
@@ -111,4 +114,3 @@ class DoctorFilterTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
-

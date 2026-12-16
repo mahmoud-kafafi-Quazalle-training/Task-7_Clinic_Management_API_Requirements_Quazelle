@@ -7,8 +7,7 @@ from app.schemas.doctor import DoctorCreate, DoctorUpdate, DoctorResponse
 from app.schemas.related import RelatedAppointmentResponse
 
 
-def get_doctor_controller(request: Request) -> DoctorController:
-    return request.app.state.doctor_controller
+from app.dependencies import get_doctor_controller
 
 
 router = APIRouter(prefix="/doctors", tags=["Doctors"])
@@ -58,4 +57,3 @@ def get_doctor_appointments(
     status: AppointmentStatus | None = None,
 ) -> list[dict]:
     return controller.get_appointments(doctor_id, limit, offset, status)
-

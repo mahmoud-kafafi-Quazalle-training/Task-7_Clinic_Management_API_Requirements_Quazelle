@@ -9,8 +9,7 @@ from app.schemas.specialty import (
     SpecialtyDoctorResponse,
 )
 
-def get_specialty_controller(request: Request) -> SpecialtyController:
-    return request.app.state.specialty_controller
+from app.dependencies import get_specialty_controller
 
 
 router = APIRouter(prefix="/specialties", tags=["Specialties"])
@@ -55,4 +54,3 @@ def get_specialty_doctors(
     is_available: bool | None = None,
 ) -> list[dict]:
     return controller.get_doctors(specialty_id, limit, offset, is_available)
-

@@ -1,4 +1,4 @@
-import sqlite3
+from sqlalchemy.exc import IntegrityError
 from app.models.specialty import Specialty
 from app.repositories.specialty import SpecialtyRepository
 
@@ -46,7 +46,7 @@ class SpecialtyService:
             raise ConflictError("Cannot delete a specialty with linked doctors.")
         try:
             deleted = self._repository.delete(specialty_id)
-        except sqlite3.IntegrityError as error:
+        except IntegrityError as error:
             raise ConflictError("Cannot delete a specialty with linked doctors.") from error
         if not deleted:
             raise NotFoundError("Specialty not found.")
@@ -60,4 +60,3 @@ class SpecialtyService:
     ) -> list[dict]:
         self.get_by_id(specialty_id)
         return self._repository.get_doctors(specialty_id, limit, offset, is_available)
-

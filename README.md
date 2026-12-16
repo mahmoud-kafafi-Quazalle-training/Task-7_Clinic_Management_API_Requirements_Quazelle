@@ -1,103 +1,87 @@
-# Clinic Management API
+# Clinic Management API — SQLAlchemy continuation
 
-Quazelle backend training. Python 3.10+, FastAPI, Pydantic 2, SQLite through Python's sqlite3 module.
+Based on the existing `appointments-management` branch (specialties, doctors, patients, appointments).
+The original router/controller/service/repository structure and HTTP paths are retained.
 
-## Run
-
-Open the repository folder, then run:
+## Setup (PowerShell, inside this folder)
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --host 127.0.0.1 --port 8001
 ```
 
-Startup creates the required tables in `data/clinic.sqlite3`. Git excludes the database. Data persists across restarts. Open `/docs` for the API documentation.
+Open http://127.0.0.1:8001/docs.
 
-## Request flow
+The default database is `data/clinic.sqlite3`. `DATABASE_URL` can override it.
+The sqlalchemy-integration branch continues appointments-management. The original feature
+branches remain separate. GitHub Actions runs the regression tests and migration checks.
 
-1. Router defines the URL, method and HTTP response.
-2. Schema checks the request types and allowed values.
-3. Controller passes the validated fields to the service.
-4. Service checks business rules and coordinates repositories.
-5. Repository runs SQL and converts database rows to model objects.
-6. Database opens connections and creates tables. Model holds entity fields.
+## Existing databases
 
-`app/main.py` passes dependencies into constructors (`__init__`). FastAPI `Depends` retrieves each controller from application state. `Annotated` attaches validation or a dependency to a parameter type. Error classes and handlers provide consistent responses. `try/finally` closes each connection, including when a query fails; writes commit or roll back. SQL values use placeholders. List comprehensions convert each returned row into an object.
+The initial migration is for a **new, empty database**. Do not apply it to an existing legacy database
+or stamp an existing database without verifying its schema. Keep a backup of an existing SQLite file.
+To try this version alongside existing data, use a new file:
 
-## Modules in this branch
-
-- Specialties
-- Doctors
-- Patients
-- Appointments
-
-Each module provides POST/GET on its plural collection URL and GET/PUT/DELETE on `/{id}`. PUT replaces all editable fields. Lists accept `limit` (1..100, default 10) and `offset` (nonnegative, default 0), ordered by ID.
-
-Creation returns 201, reads/updates 200, and deletion 204 with no body. Missing records return 404, invalid input 422, and relationship conflicts 409. Names are trimmed and cannot be blank. IDs come from SQLite AUTOINCREMENT.
-
-GET `/specialties/{id}/doctors` lists linked doctors. Deleting a specialty with doctors returns 409.
-
-Doctors require an existing specialty. Experience cannot be negative. GET `/doctors/{id}/appointments` lists their appointments; it returns an empty list before the appointments table exists. Doctors with appointments cannot be deleted.
-
-GET `/patients/{id}/appointments` lists the patient's appointments; it returns an empty list before the appointments table exists. Patients with appointments cannot be deleted. Birth dates use Pydantic date validation.
-
-## Appointments
-
-POST `/appointments` creates a booking with existing doctor and patient IDs. PATCH `/appointments/{id}/status` changes its status. GET `/appointments` supports combined `status`, `doctor_id` and `patient_id` filters, in addition to pagination.
-
-Allowed statuses: Pending, Confirmed, Completed, Cancelled. New bookings default to Pending. A doctor or patient cannot have two appointments at the same date and time; database UNIQUE constraints also enforce this. Updates exclude the appointment itself from the conflict lookup. Times use the clinic's local clock with no timezone offsets. Equivalent forms such as 10:00 and 10:00:00 are normalized to the same value.
-
-Cancelled and Completed appointments still reserve their slot. Delete related appointments before deleting a doctor/patient, then delete doctors before their specialty. The assignment does not define status-transition restrictions, contact uniqueness, doctor-availability booking rules, or past-date restrictions, so this exercise does not add them.
-
-## Postman
-
-Import `postman/clinic-management.postman_collection.json` and set `base_url` to `http://127.0.0.1:8001`. Run a module folder in order so setup requests save the IDs used later. Requests include assertions and fictional fixtures. A collection being included does not mean it has been executed. A failed run can leave test fixtures behind.
-
-## Feature branches
-
-| Branch | Based on | Commit |
-|---|---|---|
-| specialties-management | main | Implement specialties management |
-| doctors-management | specialties-management | Implement doctors management |
-| patients-management | doctors-management | Implement patients management |
-| appointments-management | patients-management | Implement appointments management |
-
-Later branches include the earlier work. Each feature's implementation and readability changes are grouped in its named commit.
-
-## Verification
-
-The reviewed stages passed 12, 26, 36 and 64 offline checks respectively. These check schemas, controllers/services/repositories, disposable SQLite data, relationships, persistence after initialization and OpenAPI operation counts. The final app exposes 24 operations. These are not Postman runs; the exported collection has not been executed in the Postman application during this review.
-
-## Resource relationships
-
-`GET /doctors/{doctor_id}` identifies one doctor. `GET /specialties/{specialty_id}/doctors` lists doctors belonging to one specialty. When creating or updating a doctor, `specialty_id` belongs in the JSON body. Pagination uses the optional `limit` and `offset` query parameters.
-
-## Doctor availability filter
-
-`GET /doctors` returns all doctors. Add `is_available=true` to return available doctors or `is_available=false` to return unavailable doctors. This optional query filter combines with `limit` and `offset`:
-
-```text
-GET http://127.0.0.1:8001/doctors?is_available=true
-GET http://127.0.0.1:8001/doctors?is_available=false&limit=10&offset=0
-GET http://127.0.0.1:8001/specialties/2/doctors
+```powershell
+$env:DATABASE_URL = "sqlite:///./data/clinic-sqlalchemy.sqlite3"
+.\.venv\Scripts\python.exe -m alembic upgrade head
 ```
 
-The nested specialty path identifies the parent resource; availability is an optional filter on the doctors list. Both true and false are filter values; omitting the query parameter leaves the list unfiltered.
+Set the same URL when starting the server. Old data is not automatically imported.
+Dates/times remain ISO strings in persistence to preserve the previous service contracts and slot normalization.
+Pydantic request/response schemas still validate date/time types.
 
-Run the offline layer/database checks with `python -m unittest discover -s tests -v`. For HTTP testing, import `postman/doctors-review.postman_collection.json` into Postman. Run its folder in order: it creates fictional fixtures, verifies availability and specialty relationships, then deletes only those fixtures. The collection is included but has not been executed in Postman as part of this change.
+## Changes
 
-## Nested resource filters
+- Declarative ORM models replace plain entity classes.
+- Repositories use Session, select, add, commit, refresh and delete rather than raw sqlite3 SQL.
+- One request-scoped Session is supplied with Depends; layers for a request share that Session.
+- Session closes after use, and failed writes roll back.
+- Database foreign keys and unique slot constraints protect relationships and overlapping appointments.
+- Alembic owns schema creation. Startup no longer silently creates tables.
+- One-to-Many relationships are part of the clinic models.
+- Standalone One-to-One/Many-to-Many examples are in `examples/relationship_demo.py`; they use a separate in-memory database.
+- Existing Postman collections are retained.
 
-Use the parent ID in the path and optional filters in the query string:
+## Tests
 
-```text
-GET http://127.0.0.1:8001/specialties/2/doctors?is_available=true
-GET http://127.0.0.1:8001/specialties/2/doctors?is_available=false&limit=10&offset=0
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
+.\.venv\Scripts\python.exe examples/relationship_demo.py
+.\.venv\Scripts\python.exe -m alembic check
 ```
 
-Availability filtering is also supported within one specialty. Omitting the filter returns all doctors in that specialty. Filtering happens before pagination. A missing specialty still returns 404; an existing specialty with no matching doctors returns an empty list. The doctors review collection includes both availability values on this nested path.
+Tests use temporary databases: CRUD, nested filters, missing references, invalid inputs,
+appointment conflicts, delete restrictions, ORM relationship traversal, persistence across sessions,
+rollback recovery, migration upgrades/downgrades and model/schema drift.
 
-For appointments, use `GET /doctors/{doctor_id}/appointments?status=Pending` or `GET /patients/{patient_id}/appointments?status=Confirmed`. Status is optional and accepts Pending, Confirmed, Completed or Cancelled. Omitting it returns all appointments for that parent. Filters combine with `limit` and `offset` and never change the parent scope. Missing parents return 404; no matches return an empty list. Invalid status values are rejected by FastAPI validation with 422.
+Local validation during preparation: Python syntax compilation succeeded. Runtime tests could not run:
+SQLAlchemy/Alembic/httpx are missing and pip downloads failed with DNS/network errors.
+The presence of tests is not evidence that they passed.
 
-For Postman examples, import `postman/nested-appointments-review.postman_collection.json` and set its `doctor_id` and `patient_id` collection variables to existing records. The example URLs use `http://127.0.0.1:8001` directly. These requests are read-only and have not been run in Postman during this change. Run the offline checks using `python -m unittest discover -s tests -v`.
+## Later schema changes
+
+1. Edit a model.
+2. Run `python -m alembic revision --autogenerate -m "describe change"`.
+3. Review upgrade/downgrade, especially data preservation and renames.
+4. Run `python -m alembic upgrade head`.
+5. Run tests and `python -m alembic check`.
+
+`python -m alembic downgrade -1` runs the previous revision's downgrade.
+The initial revision's downgrade **drops clinic tables**; use downgrade tests only on disposable data.
+
+## Reading order
+
+Start with `docs/SQLALCHEMY_AR.md`, then:
+`app/database.py`, models, repositories, `app/dependencies.py`, routers and migrations.
+
+## Official references
+
+- https://docs.sqlalchemy.org/en/20/orm/quickstart.html
+- https://docs.sqlalchemy.org/en/20/orm/session_basics.html
+- https://docs.sqlalchemy.org/en/20/orm/basic_relationships.html
+- https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/
+- https://alembic.sqlalchemy.org/en/latest/tutorial.html
+- https://alembic.sqlalchemy.org/en/latest/autogenerate.html

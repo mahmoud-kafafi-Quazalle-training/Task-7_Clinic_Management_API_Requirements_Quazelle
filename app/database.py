@@ -1,70 +1,53 @@
-import sqlite3
+"""Engine and one Session per request; schema changes belong to Alembic."""
+import os
 from pathlib import Path
-
+from sqlalchemy import create_engine, event
+from sqlalchemy.orm import DeclarativeBase, sessionmaker
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATABASE_PATH = PROJECT_ROOT / "data" / "clinic.sqlite3"
+DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATABASE_PATH.as_posix()}")
 
 
-def get_connection() -> sqlite3.Connection:
-    DATABASE_PATH.parent.mkdir(parents=True, exist_ok=True)
-
-    connection = sqlite3.connect(DATABASE_PATH)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-
-    return connection
+class Base(DeclarativeBase):
+    pass
 
 
-def initialize_database() -> None:
-    connection = get_connection()
+def build_engine(url: str):
+    if url.startswith("sqlite"):
+        # SQLite needs its parent directory and per-connection FK enforcement.
+        from sqlalchemy.engine import make_url
+        database = make_url(url).database
+        if database and database != ":memory:":
+            Path(database).parent.mkdir(parents=True, exist_ok=True)
+    engine = create_engine(
+        url,
+        connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
+    )
+    if engine.dialect.name == "sqlite":
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, record):
+            cursor = connection.cursor()
+            cursor.execute("PRAGMA foreign_keys=ON")
+            cursor.close()
+    return engine
 
-    try:
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS specialties (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                name TEXT NOT NULL,
-                description TEXT NOT NULL
-            )
-        """)
 
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS doctors (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                specialty_id INTEGER NOT NULL REFERENCES specialties(id) ON DELETE RESTRICT,
-                years_of_experience INTEGER NOT NULL CHECK(years_of_experience >= 0),
-                is_available INTEGER NOT NULL CHECK(is_available IN (0, 1))
-            )
-        """)
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS patients (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                full_name TEXT NOT NULL,
-                email TEXT NOT NULL,
-                phone TEXT NOT NULL,
-                date_of_birth TEXT NOT NULL,
-                gender TEXT NOT NULL
-            )
-        """)
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS appointments (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                doctor_id INTEGER NOT NULL REFERENCES doctors(id) ON DELETE RESTRICT,
-                patient_id INTEGER NOT NULL REFERENCES patients(id) ON DELETE RESTRICT,
-                appointment_date TEXT NOT NULL,
-                appointment_time TEXT NOT NULL,
-                reason TEXT NOT NULL,
-                status TEXT NOT NULL CHECK(status IN ('Pending', 'Confirmed', 'Completed', 'Cancelled')),
-                UNIQUE(doctor_id, appointment_date, appointment_time),
-                UNIQUE(patient_id, appointment_date, appointment_time)
-            )
-        """)
-        connection.commit()
-    except sqlite3.Error:
-        connection.rollback()
-        raise
-    finally:
-        connection.close()
+engine = build_engine(DATABASE_URL)
+SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
+
+
+def get_db():
+    # A Session is never shared globally between requests.
+    with SessionLocal() as db:
+        try:
+            yield db
+        except Exception:
+            db.rollback()
+            raise
+
+
+def initialize_database():
+    """Teaching/test helper only. Application startup uses Alembic, not this."""
+    import app.models  # Register every table before create_all.
+    Base.metadata.create_all(engine)

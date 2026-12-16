@@ -1,4 +1,4 @@
-import sqlite3
+from sqlalchemy.exc import IntegrityError
 from datetime import date, time
 from app.constants.appointment_status import AppointmentStatus
 from app.exceptions import NotFoundError, InvalidInputError, ConflictError
@@ -69,7 +69,7 @@ class AppointmentService:
                 reason,
                 status.value,
             )
-        except sqlite3.IntegrityError as error:
+        except IntegrityError as error:
             # UNIQUE and foreign keys also protect against concurrent changes.
             raise ConflictError("Appointment conflicts with an existing slot or changed reference.") from error
 
@@ -122,7 +122,7 @@ class AppointmentService:
                 reason,
                 status.value,
             )
-        except sqlite3.IntegrityError as error:
+        except IntegrityError as error:
             raise ConflictError("Appointment conflicts with an existing slot or changed reference.") from error
         if appointment is None:
             raise NotFoundError("Appointment not found.")
