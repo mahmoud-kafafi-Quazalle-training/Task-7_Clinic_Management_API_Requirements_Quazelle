@@ -49,6 +49,6 @@ class DoctorController:
         limit: int,
         offset: int,
         status: AppointmentStatus | None = None,
-    ) -> list[dict]:
+    ) -> list[dict[str, object]]:
         return self._service.get_appointments(doctor_id, limit, offset, status)
 

@@ -155,9 +155,9 @@ Many-to-Many: الطبيب له عدة عيادات والعيادة عدة أط
 افتح app/database.py ثم app/dependencies.py ثم app/routers/doctors.py.
 
 ```python
-DatabaseSession = Annotated[Session, Depends(get_db)]
-
-def get_doctor_controller(db: DatabaseSession):
+def get_doctor_controller(
+    db: Annotated[Session, Depends(get_db)]
+) -> DoctorController:
     return DoctorController(
         DoctorService(DoctorRepository(db), SpecialtyRepository(db))
     )
@@ -236,3 +236,6 @@ tests/test_sqlalchemy.py يختبر السلوك بقاعدة مؤقتة، وي�
 - ليش create_all ما بكفي بعد تعديل عمود؟
 - وين بتكون قواعد العمل ووين الاستعلامات؟
 - كيف Depends بتوصل Session إلى Repository؟
+
+
+See REVIEW_NOTES_AR.md for shared Query schemas and explicit endpoint type hints.

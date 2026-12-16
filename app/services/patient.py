@@ -79,7 +79,7 @@ class PatientService:
         limit: int,
         offset: int,
         status: AppointmentStatus | None = None,
-    ) -> list[dict]:
+    ) -> list[dict[str, object]]:
         self.get_by_id(patient_id)
         status_value = None
         if status is not None:
