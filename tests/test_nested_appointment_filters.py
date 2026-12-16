@@ -16,6 +16,7 @@ from app.schemas.specialty import SpecialtyCreate
 
 
 class NestedAppointmentFilterTests(unittest.TestCase):
+    # Create a temporary database for this test.
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -49,6 +50,7 @@ class NestedAppointmentFilterTests(unittest.TestCase):
         self.pending_other_doctor = self.book(self.second_doctor, self.first_patient, "11:00", "Pending")
         self.pending_other_patient = self.book(self.first_doctor, self.second_patient, "12:00", "Pending")
 
+    # Create one appointment for a test.
     def book(self, doctor, patient, time, status):
         return self.appointments.create(AppointmentCreate(
             doctor_id=doctor.id, patient_id=patient.id,
@@ -56,14 +58,17 @@ class NestedAppointmentFilterTests(unittest.TestCase):
             reason="Test fixture", status=status,
         ))
 
+    # Check that doctor filter keeps only its appointments.
     def test_doctor_filter_keeps_only_its_appointments(self):
         rows = self.doctors.get_appointments(self.first_doctor.id, 10, 0, AppointmentStatus.PENDING)
         self.assertEqual([row["id"] for row in rows], [self.pending_first.id, self.pending_other_patient.id])
 
+    # Check that patient filter keeps only its appointments.
     def test_patient_filter_keeps_only_its_appointments(self):
         rows = self.patients.get_appointments(self.first_patient.id, 10, 0, AppointmentStatus.PENDING)
         self.assertEqual([row["id"] for row in rows], [self.pending_first.id, self.pending_other_doctor.id])
 
+    # Check that omitting status preserves all related statuses.
     def test_omitting_status_preserves_all_related_statuses(self):
         for controller, parent, expected in (
             (self.doctors, self.first_doctor, [self.pending_first.id, self.confirmed.id, self.pending_other_patient.id]),
@@ -73,6 +78,7 @@ class NestedAppointmentFilterTests(unittest.TestCase):
                 rows = controller.get_appointments(parent.id, 10, 0)
                 self.assertEqual([row["id"] for row in rows], expected)
 
+    # Check that pagination applies after status filter.
     def test_pagination_applies_after_status_filter(self):
         for controller, parent, expected in (
             (self.doctors, self.first_doctor, self.pending_other_patient.id),
@@ -83,6 +89,7 @@ class NestedAppointmentFilterTests(unittest.TestCase):
                 self.assertEqual([row["id"] for row in rows], [expected])
                 self.assertEqual(controller.get_appointments(parent.id, 1, 2, AppointmentStatus.PENDING), [])
 
+    # Check that no matching status or no appointments returns empty list.
     def test_no_matching_status_or_no_appointments_returns_empty_list(self):
         for controller, parent, empty_parent in (
             (self.doctors, self.first_doctor, self.empty_doctor),
@@ -92,12 +99,14 @@ class NestedAppointmentFilterTests(unittest.TestCase):
                 self.assertEqual(controller.get_appointments(parent.id, 10, 0, AppointmentStatus.CANCELLED), [])
                 self.assertEqual(controller.get_appointments(empty_parent.id, 10, 0, AppointmentStatus.PENDING), [])
 
+    # Check that filter still checks missing parent.
     def test_filter_still_checks_missing_parent(self):
         for controller in (self.doctors, self.patients):
             with self.subTest(controller=type(controller).__name__):
                 with self.assertRaises(NotFoundError):
                     controller.get_appointments(999, 10, 0, AppointmentStatus.PENDING)
 
+    # Check that both routes document optional enum query.
     def test_both_routes_document_optional_enum_query(self):
         schema = self.app.openapi()
         for path in ("/doctors/{doctor_id}/appointments", "/patients/{patient_id}/appointments"):

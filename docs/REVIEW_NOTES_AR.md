@@ -47,7 +47,6 @@ def get_doctors(
 
 طبّقنا ذلك في routers الأطباء والتخصصات والمرضى والمواعيد، بما فيها المسارات المتداخلة.
 أضفنا return types واضحة لدوال dependencies وdatabase والـ repositories.
-Repository الأساسية أصبحت Generic: Repository[Doctor] تعيد Doctor عند الاسترجاع والحفظ.
 
 قيود API وأسماء query parameters وقيمها الافتراضية بقيت كما كانت.
 أضفنا اختبارات HTTP لكل مسارات القوائم للتأكد من حدود pagination،
@@ -60,3 +59,6 @@ is_available يبقى Query filter. لم نغلق تعليقات المراجِ�
 المراجع:
 https://fastapi.tiangolo.com/tutorial/query-param-models/
 https://fastapi.tiangolo.com/tutorial/path-params-numeric-validations/
+
+The beginner version now uses explicit repositories instead of a Generic base class.
+See BEGINNER_WALKTHROUGH_AR.md for the current implementation.

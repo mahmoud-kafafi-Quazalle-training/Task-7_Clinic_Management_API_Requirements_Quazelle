@@ -1,58 +1,73 @@
-"""Engine and one Session per request; schema changes belong to Alembic."""
+"""Database settings and a separate Session for each request."""
 import os
+import sqlite3
 from collections.abc import Iterator
 from pathlib import Path
+
 from sqlalchemy import create_engine, event
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, make_url
 from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATABASE_PATH = PROJECT_ROOT / "data" / "clinic.sqlite3"
-DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATABASE_PATH.as_posix()}")
+DEFAULT_DATABASE_URL = "sqlite:///" + DATABASE_PATH.as_posix()
+DATABASE_URL = os.getenv("DATABASE_URL", DEFAULT_DATABASE_URL)
 
 
-# الخطوة 1: كل موديلات الجداول ترث من Base لتتجمع تعريفاتها في metadata.
 class Base(DeclarativeBase):
+    """All database models inherit from this class."""
     pass
 
 
+# Turn on foreign key checks for each new SQLite connection.
+def enable_foreign_keys(connection: sqlite3.Connection, record: object) -> None:
+    cursor = connection.cursor()
+    cursor.execute("PRAGMA foreign_keys=ON")
+    cursor.close()
+
+
+# Create an Engine using the database address and its settings.
 def build_engine(url: str) -> Engine:
+    connection_settings = {}
+
     if url.startswith("sqlite"):
-        # SQLite needs its parent directory and per-connection FK enforcement.
-        from sqlalchemy.engine import make_url
-        database = make_url(url).database
-        if database and database != ":memory:":
-            Path(database).parent.mkdir(parents=True, exist_ok=True)
-    engine = create_engine(
-        url,
-        connect_args={"check_same_thread": False} if url.startswith("sqlite") else {},
-    )
-    if engine.dialect.name == "sqlite":
-        @event.listens_for(engine, "connect")
-        def enable_foreign_keys(connection, record):
-            cursor = connection.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON")
-            cursor.close()
-    return engine
+        database_file = make_url(url).database
+
+        if database_file and database_file != ":memory:":
+            database_folder = Path(database_file).parent
+            database_folder.mkdir(parents=True, exist_ok=True)
+
+        connection_settings["check_same_thread"] = False
+
+    database_engine = create_engine(url, connect_args=connection_settings)
+
+    if database_engine.dialect.name == "sqlite":
+        event.listen(database_engine, "connect", enable_foreign_keys)
+
+    return database_engine
 
 
-# الخطوة 2: Engine يدير الوصول للقاعدة، وSessionLocal مصنع جلسات الطلبات.
 engine = build_engine(DATABASE_URL)
+
+# This is a factory. Call SessionLocal() to create a Session.
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
-# الخطوة 3: Depends تستخدم هذه الدالة للحصول على جلسة تغلق بعد استخدامها.
+# Give the request a Session, then close it when the work is done.
 def get_db() -> Iterator[Session]:
-    # A Session is never shared globally between requests.
-    with SessionLocal() as db:
-        try:
-            yield db
-        except Exception:
-            db.rollback()
-            raise
+    db = SessionLocal()
+
+    try:
+        yield db
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
 
 
+# Create missing tables for learning and tests. The app uses Alembic.
 def initialize_database() -> None:
-    """Teaching/test helper only. Application startup uses Alembic, not this."""
-    import app.models  # Register every table before create_all.
+    import app.models
     Base.metadata.create_all(engine)

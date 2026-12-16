@@ -11,6 +11,7 @@ from app.handlers.conflict import handle_conflict
 from app.handlers.database_error import handle_database_error
 
 
+# Create the API and register its routes and error handlers.
 def create_app() -> FastAPI:
     # Apply migrations before starting the server: alembic upgrade head.
     application = FastAPI(title="Clinic Management API")

@@ -1,5 +1,5 @@
 from __future__ import annotations
-from sqlalchemy import CheckConstraint, ForeignKey, UniqueConstraint
+from sqlalchemy import CheckConstraint, ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from app.database import Base
 
@@ -14,6 +14,10 @@ class Doctor(Base):
     years_of_experience: Mapped[int] = mapped_column()
     is_available: Mapped[bool] = mapped_column()
 
-    __table_args__ = (CheckConstraint("years_of_experience >= 0", name="ck_doctors_experience"), CheckConstraint("is_available IN (0, 1)", name="ck_doctors_available"), {"sqlite_autoincrement": True})
+    __table_args__ = (
+        CheckConstraint("years_of_experience >= 0", name="ck_doctors_experience"),
+        CheckConstraint("is_available IN (0, 1)", name="ck_doctors_available"),
+        {"sqlite_autoincrement": True},
+    )
     specialty: Mapped["Specialty"] = relationship(back_populates="doctors")
     appointments: Mapped[list["Appointment"]] = relationship(back_populates="doctor", passive_deletes="all")

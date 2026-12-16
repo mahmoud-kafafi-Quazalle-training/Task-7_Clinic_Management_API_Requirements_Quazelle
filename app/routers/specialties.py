@@ -7,6 +7,7 @@ from app.schemas.specialty import SpecialtyCreate, SpecialtyUpdate, SpecialtyRes
 from app.dependencies import get_specialty_controller
 router = APIRouter(prefix='/specialties', tags=['Specialties'])
 
+# Pass the new record data to the controller.
 @router.post('', response_model=SpecialtyResponse, status_code=status.HTTP_201_CREATED)
 def create_specialty(
     request: SpecialtyCreate,
@@ -14,6 +15,7 @@ def create_specialty(
 ) -> Specialty:
     return controller.create(request)
 
+# Read the requested record or list.
 @router.get('', response_model=list[SpecialtyResponse])
 def get_specialties(
     controller: Annotated[SpecialtyController, Depends(get_specialty_controller)],
@@ -21,6 +23,7 @@ def get_specialties(
 ) -> list[Specialty]:
     return controller.get_all(query.limit, query.offset)
 
+# Read the requested record or list.
 @router.get('/{specialty_id}', response_model=SpecialtyResponse)
 def get_specialty(
     specialty_id: Annotated[int, Path(gt=0)],
@@ -28,6 +31,7 @@ def get_specialty(
 ) -> Specialty:
     return controller.get_by_id(specialty_id)
 
+# Pass the requested changes to the controller.
 @router.put('/{specialty_id}', response_model=SpecialtyResponse)
 def update_specialty(
     specialty_id: Annotated[int, Path(gt=0)],
@@ -36,6 +40,7 @@ def update_specialty(
 ) -> Specialty:
     return controller.update(specialty_id, request)
 
+# Delete the record and return an empty response.
 @router.delete('/{specialty_id}', status_code=status.HTTP_204_NO_CONTENT)
 def delete_specialty(
     specialty_id: Annotated[int, Path(gt=0)],
@@ -44,6 +49,7 @@ def delete_specialty(
     controller.delete(specialty_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
+# Read the requested record or list.
 @router.get('/{specialty_id}/doctors', response_model=list[SpecialtyDoctorResponse])
 def get_specialty_doctors(
     specialty_id: Annotated[int, Path(gt=0)],

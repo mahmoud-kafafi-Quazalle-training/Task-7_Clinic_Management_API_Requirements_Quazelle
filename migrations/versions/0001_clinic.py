@@ -8,6 +8,7 @@ branch_labels = None
 depends_on = None
 
 
+# Apply this database schema version.
 def upgrade():
     op.create_table("specialties",
         sa.Column("id", sa.Integer(), primary_key=True),
@@ -47,6 +48,7 @@ def upgrade():
         sqlite_autoincrement=True)
 
 
+# Undo this schema version. This may remove tables and data.
 def downgrade():
     for table in ("appointments", "patients", "doctors", "specialties"):
         op.drop_table(table)

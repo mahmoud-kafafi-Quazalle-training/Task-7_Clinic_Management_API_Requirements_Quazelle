@@ -85,3 +85,8 @@ Start with `docs/SQLALCHEMY_AR.md`, then:
 - https://fastapi.tiangolo.com/tutorial/dependencies/dependencies-with-yield/
 - https://alembic.sqlalchemy.org/en/latest/tutorial.html
 - https://alembic.sqlalchemy.org/en/latest/autogenerate.html
+
+## Beginner reading guide
+
+Start with docs/BEGINNER_WALKTHROUGH_AR.md. Each method has a short English comment.
+Repositories use explicit model fields and separate steps, without Generic, TypeVar or dynamic attribute updates.

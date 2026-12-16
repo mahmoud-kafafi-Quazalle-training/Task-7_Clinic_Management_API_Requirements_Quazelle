@@ -17,6 +17,7 @@ from app.repositories.specialty import SpecialtyRepository
 
 
 class ClinicTests(unittest.TestCase):
+    # Create a temporary database for this test.
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.url = "sqlite:///" + (Path(self.temp.name) / "test.db").as_posix()
@@ -24,22 +25,26 @@ class ClinicTests(unittest.TestCase):
         Base.metadata.create_all(self.engine)
         self.sessions = sessionmaker(bind=self.engine, expire_on_commit=False)
         self.app = create_app()
+        # Give tests a Session from the temporary database.
         def override_db():
             with self.sessions() as db:
                 yield db
         self.app.dependency_overrides[get_db] = override_db
         self.client = TestClient(self.app)
 
+    # Close resources and remove the temporary test database.
     def tearDown(self):
         self.client.close()
         self.engine.dispose()
         self.temp.cleanup()
 
+    # Send a POST request and check the creation response.
     def post(self, path, payload):
         response = self.client.post(path, json=payload)
         self.assertEqual(response.status_code, 201, response.text)
         return response.json()
 
+    # Create sample records used by the tests.
     def fixtures(self):
         specialty = self.post("/specialties", {"name": "Cardiology", "description": "Heart"})
         doctor_data = dict(full_name="Ahmad", email="a@example.com", phone="0590000000",
@@ -49,6 +54,7 @@ class ClinicTests(unittest.TestCase):
                            date_of_birth="2000-01-01", gender="Male"))
         return specialty, doctor, patient, doctor_data
 
+    # Check that crud filters relationships and conflicts.
     def test_crud_filters_relationships_and_conflicts(self):
         specialty, doctor, patient, doctor_data = self.fixtures()
         self.assertEqual(self.client.get("/doctors?is_available=true").json(), [])
@@ -75,6 +81,7 @@ class ClinicTests(unittest.TestCase):
             self.assertEqual(self.client.delete(f'/{resource}/{row["id"]}').status_code, 204)
             self.assertEqual(self.client.get(f'/{resource}/{row["id"]}').status_code, 404)
 
+    # Check that persistence and rollback.
     def test_persistence_and_rollback(self):
         with self.sessions() as db:
             saved = SpecialtyRepository(db).create("Neurology", "Brain")
@@ -89,6 +96,7 @@ class ClinicTests(unittest.TestCase):
             self.assertEqual(len(list(db.scalars(select(Specialty)))), 1)
             SpecialtyRepository(db).create("Recovery", "Session still usable")
 
+    # Check that missing reference and validation.
     def test_missing_reference_and_validation(self):
         self.assertEqual(self.client.post("/specialties", json={"name": " ", "description": ""}).status_code, 422)
         self.assertEqual(self.client.get("/doctors?limit=0").status_code, 422)
@@ -96,6 +104,7 @@ class ClinicTests(unittest.TestCase):
                          specialty_id=999, years_of_experience=0, is_available=True)).status_code, 404)
 
 
+    # Check that query validation is consistent across all list routes.
     def test_query_validation_is_consistent_across_all_list_routes(self):
         specialty, doctor, patient, _ = self.fixtures()
         paths = [
@@ -120,6 +129,7 @@ class ClinicTests(unittest.TestCase):
             self.assertEqual(parameters["limit"]["schema"]["maximum"], 100)
             self.assertEqual(parameters["offset"]["schema"]["minimum"], 0)
 
+    # Check that path ids and optional filters remain validated.
     def test_path_ids_and_optional_filters_remain_validated(self):
         for resource in ("specialties", "doctors", "patients", "appointments"):
             for invalid_id in ("0", "-1", "abc"):
@@ -131,6 +141,7 @@ class ClinicTests(unittest.TestCase):
 
 
 class MigrationTests(unittest.TestCase):
+    # Check that upgrade no drift downgrade and reupgrade.
     def test_upgrade_no_drift_downgrade_and_reupgrade(self):
         from unittest.mock import patch
         with tempfile.TemporaryDirectory() as directory:

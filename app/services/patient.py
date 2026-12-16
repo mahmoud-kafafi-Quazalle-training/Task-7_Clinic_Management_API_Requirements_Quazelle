@@ -6,15 +6,18 @@ from app.repositories.patient import PatientRepository
 
 
 class PatientService:
+    # Keep the objects this class needs.
     def __init__(self, repository: PatientRepository) -> None:
         self._repository = repository
 
+    # Remove extra spaces and reject an empty name.
     def _validate_name(self, full_name: str) -> str:
         full_name = full_name.strip()
         if not full_name:
             raise InvalidInputError("Patient full name cannot be empty.")
         return full_name
 
+    # Create one record using the given data.
     def create(
         self,
         full_name: str,
@@ -31,15 +34,18 @@ class PatientService:
             gender,
         )
 
+    # Find one record by its ID.
     def get_by_id(self, patient_id: int) -> Patient:
         patient = self._repository.get_by_id(patient_id)
         if patient is None:
             raise NotFoundError("Patient not found.")
         return patient
 
+    # Read a page of records with the requested filters.
     def get_all(self, limit: int, offset: int) -> list[Patient]:
         return self._repository.get_all(limit, offset)
 
+    # Change the record using the given data.
     def update(
         self,
         patient_id: int,
@@ -62,6 +68,7 @@ class PatientService:
             raise NotFoundError("Patient not found.")
         return patient
 
+    # Delete the record if the business rules allow it.
     def delete(self, patient_id: int) -> None:
         self.get_by_id(patient_id)
         if self._repository.get_appointments(patient_id, 1, 0):
@@ -73,6 +80,7 @@ class PatientService:
         if not deleted:
             raise NotFoundError("Patient not found.")
 
+    # Read appointments linked to this doctor or patient.
     def get_appointments(
         self,
         patient_id: int,

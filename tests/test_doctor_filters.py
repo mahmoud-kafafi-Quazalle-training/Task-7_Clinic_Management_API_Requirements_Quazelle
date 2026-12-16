@@ -13,6 +13,7 @@ from app.schemas.specialty import SpecialtyCreate
 
 
 class DoctorFilterTests(unittest.TestCase):
+    # Create a temporary database for this test.
     def setUp(self):
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -36,6 +37,7 @@ class DoctorFilterTests(unittest.TestCase):
         self.unavailable_doctor = self.create_doctor(self.first_specialty.id, False)
         self.other_doctor = self.create_doctor(self.second_specialty.id, True)
 
+    # Pass the new record data to the controller.
     def create_doctor(self, specialty_id, is_available):
         return self.doctors.create(
             DoctorCreate(
@@ -48,6 +50,7 @@ class DoctorFilterTests(unittest.TestCase):
             )
         )
 
+    # Check that no filter returns available and unavailable doctors.
     def test_no_filter_returns_available_and_unavailable_doctors(self):
         result = self.doctors.get_all(10, 0)
         self.assertEqual(
@@ -55,6 +58,7 @@ class DoctorFilterTests(unittest.TestCase):
             [self.available_doctor.id, self.unavailable_doctor.id, self.other_doctor.id],
         )
 
+    # Check that true filter returns only available doctors.
     def test_true_filter_returns_only_available_doctors(self):
         result = self.doctors.get_all(10, 0, True)
         self.assertEqual(
@@ -62,15 +66,18 @@ class DoctorFilterTests(unittest.TestCase):
             [self.available_doctor.id, self.other_doctor.id],
         )
 
+    # Check that false filter is not treated as an absent filter.
     def test_false_filter_is_not_treated_as_an_absent_filter(self):
         result = self.doctors.get_all(10, 0, False)
         self.assertEqual([doctor.id for doctor in result], [self.unavailable_doctor.id])
 
+    # Check that pagination applies after availability filter.
     def test_pagination_applies_after_availability_filter(self):
         result = self.doctors.get_all(1, 1, True)
         self.assertEqual([doctor.id for doctor in result], [self.other_doctor.id])
         self.assertEqual(self.doctors.get_all(1, 2, True), [])
 
+    # Check that nested resource returns only its specialty doctors.
     def test_nested_resource_returns_only_its_specialty_doctors(self):
         result = self.specialties.get_doctors(self.first_specialty.id, 10, 0)
         self.assertEqual(
@@ -80,6 +87,7 @@ class DoctorFilterTests(unittest.TestCase):
         result = self.specialties.get_doctors(self.second_specialty.id, 10, 0)
         self.assertEqual([doctor["id"] for doctor in result], [self.other_doctor.id])
 
+    # Check that nested availability filter preserves specialty scope.
     def test_nested_availability_filter_preserves_specialty_scope(self):
         for available, expected in (
             (True, self.available_doctor.id),
@@ -90,15 +98,18 @@ class DoctorFilterTests(unittest.TestCase):
                 self.assertEqual([doctor["id"] for doctor in result], [expected])
         self.assertEqual(self.specialties.get_doctors(self.second_specialty.id, 10, 0, False), [])
 
+    # Check that nested pagination applies after filtering.
     def test_nested_pagination_applies_after_filtering(self):
         result = self.specialties.get_doctors(self.first_specialty.id, 1, 0, False)
         self.assertEqual([doctor["id"] for doctor in result], [self.unavailable_doctor.id])
         self.assertEqual(self.specialties.get_doctors(self.first_specialty.id, 1, 1, False), [])
 
+    # Check that nested resource checks parent exists.
     def test_nested_resource_checks_parent_exists(self):
         with self.assertRaises(NotFoundError):
             self.specialties.get_doctors(self.second_specialty.id + 1, 10, 0, True)
 
+    # Check that routes document filter and nested resource.
     def test_routes_document_filter_and_nested_resource(self):
         paths = self.app.openapi()["paths"]
         parameters = paths["/doctors"]["get"]["parameters"]
