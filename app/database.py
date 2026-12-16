@@ -1,19 +1,22 @@
 """Engine and one Session per request; schema changes belong to Alembic."""
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from sqlalchemy import create_engine, event
-from sqlalchemy.orm import DeclarativeBase, sessionmaker
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATABASE_PATH = PROJECT_ROOT / "data" / "clinic.sqlite3"
 DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{DATABASE_PATH.as_posix()}")
 
 
+# الخطوة 1: كل موديلات الجداول ترث من Base لتتجمع تعريفاتها في metadata.
 class Base(DeclarativeBase):
     pass
 
 
-def build_engine(url: str):
+def build_engine(url: str) -> Engine:
     if url.startswith("sqlite"):
         # SQLite needs its parent directory and per-connection FK enforcement.
         from sqlalchemy.engine import make_url
@@ -33,11 +36,13 @@ def build_engine(url: str):
     return engine
 
 
+# الخطوة 2: Engine يدير الوصول للقاعدة، وSessionLocal مصنع جلسات الطلبات.
 engine = build_engine(DATABASE_URL)
 SessionLocal = sessionmaker(bind=engine, expire_on_commit=False)
 
 
-def get_db():
+# الخطوة 3: Depends تستخدم هذه الدالة للحصول على جلسة تغلق بعد استخدامها.
+def get_db() -> Iterator[Session]:
     # A Session is never shared globally between requests.
     with SessionLocal() as db:
         try:
@@ -47,7 +52,7 @@ def get_db():
             raise
 
 
-def initialize_database():
+def initialize_database() -> None:
     """Teaching/test helper only. Application startup uses Alembic, not this."""
     import app.models  # Register every table before create_all.
     Base.metadata.create_all(engine)

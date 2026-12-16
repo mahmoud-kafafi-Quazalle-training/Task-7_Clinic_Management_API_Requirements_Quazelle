@@ -96,6 +96,40 @@ class ClinicTests(unittest.TestCase):
                          specialty_id=999, years_of_experience=0, is_available=True)).status_code, 404)
 
 
+    def test_query_validation_is_consistent_across_all_list_routes(self):
+        specialty, doctor, patient, _ = self.fixtures()
+        paths = [
+            "/specialties", "/doctors", "/patients", "/appointments",
+            f'/specialties/{specialty["id"]}/doctors',
+            f'/doctors/{doctor["id"]}/appointments',
+            f'/patients/{patient["id"]}/appointments',
+        ]
+        for path in paths:
+            for query in ("limit=0", "limit=101", "offset=-1", "limit=abc"):
+                with self.subTest(path=path, query=query):
+                    response = self.client.get(path + "?" + query)
+                    self.assertEqual(response.status_code, 422, response.text)
+            self.assertEqual(self.client.get(path + "?limit=1&offset=0").status_code, 200)
+        for path in ("/specialties", "/doctors", "/patients", "/appointments",
+                     "/specialties/{specialty_id}/doctors",
+                     "/doctors/{doctor_id}/appointments", "/patients/{patient_id}/appointments"):
+            operation = self.app.openapi()["paths"][path]["get"]
+            self.assertNotIn("requestBody", operation)
+            parameters = {item["name"]: item for item in operation["parameters"]}
+            self.assertEqual(parameters["limit"]["schema"]["minimum"], 1)
+            self.assertEqual(parameters["limit"]["schema"]["maximum"], 100)
+            self.assertEqual(parameters["offset"]["schema"]["minimum"], 0)
+
+    def test_path_ids_and_optional_filters_remain_validated(self):
+        for resource in ("specialties", "doctors", "patients", "appointments"):
+            for invalid_id in ("0", "-1", "abc"):
+                with self.subTest(resource=resource, invalid_id=invalid_id):
+                    self.assertEqual(self.client.get(f"/{resource}/{invalid_id}").status_code, 422)
+        for query in ("doctor_id=0", "patient_id=-1", "status=Unknown"):
+            self.assertEqual(self.client.get("/appointments?" + query).status_code, 422)
+        self.assertEqual(self.client.get("/doctors?is_available=Unknown").status_code, 422)
+
+
 class MigrationTests(unittest.TestCase):
     def test_upgrade_no_drift_downgrade_and_reupgrade(self):
         from unittest.mock import patch
