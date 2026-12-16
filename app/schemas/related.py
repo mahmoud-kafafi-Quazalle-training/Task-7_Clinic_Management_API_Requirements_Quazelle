@@ -1,5 +1,6 @@
 from datetime import date, time
 from pydantic import BaseModel
+from app.constants.appointment_status import AppointmentStatus
 
 
 class RelatedAppointmentResponse(BaseModel):
@@ -9,4 +10,4 @@ class RelatedAppointmentResponse(BaseModel):
     appointment_date: date
     appointment_time: time
     reason: str
-    status: str
+    status: AppointmentStatus

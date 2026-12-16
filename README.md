@@ -30,6 +30,7 @@ Startup creates the required tables in `data/clinic.sqlite3`. Git excludes the d
 - Specialties
 - Doctors
 - Patients
+- Appointments
 
 Each module provides POST/GET on its plural collection URL and GET/PUT/DELETE on `/{id}`. PUT replaces all editable fields. Lists accept `limit` (1..100, default 10) and `offset` (nonnegative, default 0), ordered by ID.
 
@@ -40,6 +41,14 @@ GET `/specialties/{id}/doctors` lists linked doctors. Deleting a specialty with 
 Doctors require an existing specialty. Experience cannot be negative. GET `/doctors/{id}/appointments` lists their appointments; it returns an empty list before the appointments table exists. Doctors with appointments cannot be deleted.
 
 GET `/patients/{id}/appointments` lists the patient's appointments; it returns an empty list before the appointments table exists. Patients with appointments cannot be deleted. Birth dates use Pydantic date validation.
+
+## Appointments
+
+POST `/appointments` creates a booking with existing doctor and patient IDs. PATCH `/appointments/{id}/status` changes its status. GET `/appointments` supports combined `status`, `doctor_id` and `patient_id` filters, in addition to pagination.
+
+Allowed statuses: Pending, Confirmed, Completed, Cancelled. New bookings default to Pending. A doctor or patient cannot have two appointments at the same date and time; database UNIQUE constraints also enforce this. Updates exclude the appointment itself from the conflict lookup. Times use the clinic's local clock with no timezone offsets. Equivalent forms such as 10:00 and 10:00:00 are normalized to the same value.
+
+Cancelled and Completed appointments still reserve their slot. Delete related appointments before deleting a doctor/patient, then delete doctors before their specialty. The assignment does not define status-transition restrictions, contact uniqueness, doctor-availability booking rules, or past-date restrictions, so this exercise does not add them.
 
 ## Postman
 
@@ -55,6 +64,10 @@ Import `postman/clinic-management.postman_collection.json` and set `base_url` to
 | appointments-management | patients-management | Implement appointments management |
 
 Later branches include the earlier work. Each feature's implementation and readability changes are grouped in its named commit.
+
+## Verification
+
+The reviewed stages passed 12, 26, 36 and 64 offline checks respectively. These check schemas, controllers/services/repositories, disposable SQLite data, relationships, persistence after initialization and OpenAPI operation counts. The final app exposes 24 operations. These are not Postman runs; the exported collection has not been executed in the Postman application during this review.
 
 ## Resource relationships
 
@@ -84,3 +97,7 @@ GET http://127.0.0.1:8001/specialties/2/doctors?is_available=false&limit=10&offs
 ```
 
 Availability filtering is also supported within one specialty. Omitting the filter returns all doctors in that specialty. Filtering happens before pagination. A missing specialty still returns 404; an existing specialty with no matching doctors returns an empty list. The doctors review collection includes both availability values on this nested path.
+
+For appointments, use `GET /doctors/{doctor_id}/appointments?status=Pending` or `GET /patients/{patient_id}/appointments?status=Confirmed`. Status is optional and accepts Pending, Confirmed, Completed or Cancelled. Omitting it returns all appointments for that parent. Filters combine with `limit` and `offset` and never change the parent scope. Missing parents return 404; no matches return an empty list. Invalid status values are rejected by FastAPI validation with 422.
+
+For Postman examples, import `postman/nested-appointments-review.postman_collection.json` and set its `doctor_id` and `patient_id` collection variables to existing records. The example URLs use `http://127.0.0.1:8001` directly. These requests are read-only and have not been run in Postman during this change. Run the offline checks using `python -m unittest discover -s tests -v`.

@@ -1,3 +1,4 @@
+from app.constants.appointment_status import AppointmentStatus
 from app.models.doctor import Doctor
 from app.schemas.doctor import DoctorCreate, DoctorUpdate
 from app.services.doctor import DoctorService
@@ -47,5 +48,7 @@ class DoctorController:
         doctor_id: int,
         limit: int,
         offset: int,
+        status: AppointmentStatus | None = None,
     ) -> list[dict]:
-        return self._service.get_appointments(doctor_id, limit, offset)
+        return self._service.get_appointments(doctor_id, limit, offset, status)
+

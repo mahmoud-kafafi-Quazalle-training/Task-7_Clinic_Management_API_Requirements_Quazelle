@@ -109,6 +109,7 @@ class PatientRepository:
         patient_id: int,
         limit: int,
         offset: int,
+        status: str | None = None,
     ) -> list[dict]:
         connection = get_connection()
         try:
@@ -117,10 +118,15 @@ class PatientRepository:
             ).fetchone()
             if not exists:
                 return []
-            rows = connection.execute(
-                "SELECT * FROM appointments WHERE patient_id = ? ORDER BY id LIMIT ? OFFSET ?",
-                (patient_id, limit, offset),
-            ).fetchall()
+            query = "SELECT * FROM appointments WHERE patient_id = ?"
+            values = [patient_id]
+            if status is not None:
+                query += " AND status = ?"
+                values.append(status)
+            query += " ORDER BY id LIMIT ? OFFSET ?"
+            values.extend([limit, offset])
+            rows = connection.execute(query, values).fetchall()
             return [dict(row) for row in rows]
         finally:
             connection.close()
+
