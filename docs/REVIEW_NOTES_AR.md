@@ -1,64 +1,56 @@
-# تطبيق ملاحظة type hints وvalidation
+# Query Validation بنفس أسلوب مثال الدورة
 
-الملاحظة في طلب الدمج 5 تطلب طريقة أوضح للـ type hints والـ validation،
-ولا تحدد تقنية بعينها. هذا التعديل يعالجها بتجميع query parameters في Schemas
-وإظهار نوع Controller وقيود Path مباشرة في توقيع كل endpoint.
+قرأنا المثال في الريبو الذي أرسلته:
+https://github.com/diaaatya/FastApi-tutorial-complete/blob/main/05%20-%20String%20Validation%20/main.py
 
-## قبل
+المثال يكتب Query مباشرة في باراميترات الدالة. استخدمنا نفس الفكرة
+مع القيود الرقمية التي يحتاجها مشروع العيادة، بدون نقل regex أو قيود غير مطلوبة.
 
-```python
-Controller = Annotated[DoctorController, Depends(get_doctor_controller)]
-DoctorId = Annotated[int, Path(gt=0)]
-Limit = Annotated[int, Query(ge=1, le=100)]
-Offset = Annotated[int, Query(ge=0)]
-```
-
-هذه aliases ليست خطأ في FastAPI، لكنها تخفي النوع والقيود خلف أسماء متكررة.
-
-## بعد
-
-في app/schemas/query.py:
-
-```python
-class PaginationQuery(BaseModel):
-    limit: int = Field(default=10, ge=1, le=100)
-    offset: int = Field(default=0, ge=0)
-
-class DoctorQuery(PaginationQuery):
-    is_available: bool | None = None
-```
-
-وفي Router:
+## مثال الأطباء
 
 ```python
 def get_doctors(
-    controller: Annotated[DoctorController, Depends(get_doctor_controller)],
-    query: Annotated[DoctorQuery, Query()],
+    controller: DoctorController = Depends(get_doctor_controller),
+    limit: int = Query(10, ge=1, le=100),
+    offset: int = Query(0, ge=0),
+    is_available: bool | None = Query(None),
 ) -> list[Doctor]:
-    return controller.get_all(query.limit, query.offset, query.is_available)
+    return controller.get_all(limit, offset, is_available)
 ```
 
-التفسير:
-1. DoctorQuery ترث limit وoffset وتضيف فلتر التوفر.
-2. Field تجمع قيود القيمة في مكان واحد.
-3. Query تجعل الحقول query parameters، وليست JSON body.
-4. نوع controller الحقيقي واضح في توقيع الدالة.
-5. doctor_id مكتوبة int مع Path(gt=0) مباشرة، لأن مكانها Path وليس Query.
+- limit عدد صحيح. قيمته الافتراضية 10، والمسموح من 1 إلى 100.
+- offset عدد صحيح يبدأ من صفر، ولا يقبل السالب.
+- is_available اختياري: true أو false. إذا لم ترسله تكون القيمة None.
+- Depends توفر Controller؛ هذا الباراميتر لا يأتي من المستخدم.
 
-طبّقنا ذلك في routers الأطباء والتخصصات والمرضى والمواعيد، بما فيها المسارات المتداخلة.
-أضفنا return types واضحة لدوال dependencies وdatabase والـ repositories.
+مثال طلب:
+`GET /doctors?limit=5&offset=0&is_available=true`
 
-قيود API وأسماء query parameters وقيمها الافتراضية بقيت كما كانت.
-أضفنا اختبارات HTTP لكل مسارات القوائم للتأكد من حدود pagination،
-ومن IDs غير الصالحة، ومن بقاء الحقول في Query داخل OpenAPI.
+## مثال ID في المسار
 
-المسار GET /specialties/{specialty_id}/doctors موجود لتمثيل العلاقة.
-is_available يبقى Query filter. لم نغلق تعليقات المراجِعة تلقائياً؛
-التعديل موجود في طلب الدمج 8، وقبول الطريقة يرجع للمراجعة.
+```python
+def get_doctor(
+    doctor_id: int = Path(..., gt=0),
+    controller: DoctorController = Depends(get_doctor_controller),
+) -> Doctor:
+    return controller.get_by_id(doctor_id)
+```
 
-المراجع:
-https://fastapi.tiangolo.com/tutorial/query-param-models/
-https://fastapi.tiangolo.com/tutorial/path-params-numeric-validations/
+Path تعني أن القيمة مأخوذة من المسار مثل /doctors/3.
+... تعني أن القيمة مطلوبة. gt=0 تعني أكبر من صفر.
 
-The beginner version now uses explicit repositories instead of a Generic base class.
-See BEGINNER_WALKTHROUGH_AR.md for the current implementation.
+## ماذا حذفنا؟
+
+حذفنا schemas/query.py وكلاسات PaginationQuery وDoctorQuery
+وRelatedAppointmentQuery وAppointmentQuery.
+لم نعد نحتاج query.limit أو Annotated في الـ routers والـ dependencies.
+النوع والافتراضي والشرط صاروا ظاهرين بجانب كل باراميتر.
+
+طبقنا الأسلوب على قوائم التخصصات والأطباء والمرضى والمواعيد،
+وعلى قوائم أطباء التخصص ومواعيد الطبيب والمريض.
+أسماء الروابط والفلاتر وقيمها الافتراضية وحدودها بقيت كما كانت.
+
+Field في Schemas الخاصة بـ JSON بقي فقط عند الحاجة، مثل ID موجب
+وسنوات خبرة غير سالبة. Query تخص الرابط، وField تخص حقول Pydantic.
+
+هذه تغييرات محلية للمراجعة. لم تُرفع على GitHub.

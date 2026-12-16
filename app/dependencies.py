@@ -1,5 +1,4 @@
 """Build the objects that each API request needs."""
-from typing import Annotated
 from fastapi import Depends
 from sqlalchemy.orm import Session
 from app.database import get_db
@@ -19,7 +18,7 @@ from app.repositories.appointment import AppointmentRepository
 
 # Build the specialty layers using the request Session.
 def get_specialty_controller(
-    db: Annotated[Session, Depends(get_db)],
+    db: Session = Depends(get_db),
 ) -> SpecialtyController:
     repository = SpecialtyRepository(db)
     service = SpecialtyService(repository)
@@ -29,7 +28,7 @@ def get_specialty_controller(
 
 # Build the doctor layers using the request Session.
 def get_doctor_controller(
-    db: Annotated[Session, Depends(get_db)],
+    db: Session = Depends(get_db),
 ) -> DoctorController:
     repository = DoctorRepository(db)
     specialty_repository = SpecialtyRepository(db)
@@ -40,7 +39,7 @@ def get_doctor_controller(
 
 # Build the patient layers using the request Session.
 def get_patient_controller(
-    db: Annotated[Session, Depends(get_db)],
+    db: Session = Depends(get_db),
 ) -> PatientController:
     repository = PatientRepository(db)
     service = PatientService(repository)
@@ -50,7 +49,7 @@ def get_patient_controller(
 
 # Build the appointment layers using the request Session.
 def get_appointment_controller(
-    db: Annotated[Session, Depends(get_db)],
+    db: Session = Depends(get_db),
 ) -> AppointmentController:
     repository = AppointmentRepository(db)
     doctor_repository = DoctorRepository(db)
@@ -58,4 +57,3 @@ def get_appointment_controller(
     service = AppointmentService(repository, doctor_repository, patient_repository)
     controller = AppointmentController(service)
     return controller
-
