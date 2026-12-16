@@ -23,7 +23,7 @@ Startup creates the required tables in `data/clinic.sqlite3`. Git excludes the d
 5. Repository runs SQL and converts database rows to model objects.
 6. Database opens connections and creates tables. Model holds entity fields.
 
-`app/main.py` passes dependencies into constructors (`__init__`). FastAPI `Depends` retrieves each controller from application state. `Annotated` attaches validation or a dependency to a parameter type. Error classes and handlers provide consistent responses. `try/finally` closes each connection, including when a query fails; writes commit or roll back. SQL values use placeholders. List comprehensions convert each returned row into an object.
+`app/main.py` passes dependencies into constructors (`__init__`). FastAPI `Depends` retrieves each controller from application state. `Path()` validates IDs, `Query()` validates optional filters and pagination, and `Depends()` supplies the controller directly in each function signature. Error classes and handlers provide consistent responses. `try/finally` closes each connection, including when a query fails; writes commit or roll back. SQL values use placeholders. List comprehensions convert each returned row into an object.
 
 ## Modules in this branch
 
