@@ -79,17 +79,21 @@ class SpecialtyRepository:
         specialty_id: int,
         limit: int,
         offset: int,
+        is_available: bool | None = None,
     ) -> list[dict]:
         connection = get_connection()
         try:
             # No doctors exist until the doctors module creates its table.
             if not self._doctors_table_exists(connection):
                 return []
-            rows = connection.execute(
-                "SELECT id, full_name, email, phone, specialty_id, years_of_experience, "
-                "is_available FROM doctors WHERE specialty_id = ? ORDER BY id LIMIT ? OFFSET ?",
-                (specialty_id, limit, offset),
-            ).fetchall()
+            query = "SELECT * FROM doctors WHERE specialty_id = ?"
+            values = [specialty_id]
+            if is_available is not None:
+                query += " AND is_available = ?"
+                values.append(is_available)
+            query += " ORDER BY id LIMIT ? OFFSET ?"
+            values.extend([limit, offset])
+            rows = connection.execute(query, values).fetchall()
             return [dict(row) for row in rows]
         finally:
             connection.close()
@@ -124,3 +128,4 @@ class SpecialtyRepository:
             raise
         finally:
             connection.close()
+

@@ -56,6 +56,8 @@ class SpecialtyService:
         specialty_id: int,
         limit: int,
         offset: int,
+        is_available: bool | None = None,
     ) -> list[dict]:
         self.get_by_id(specialty_id)
-        return self._repository.get_doctors(specialty_id, limit, offset)
+        return self._repository.get_doctors(specialty_id, limit, offset, is_available)
+

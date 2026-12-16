@@ -27,5 +27,7 @@ class SpecialtyController:
         specialty_id: int,
         limit: int,
         offset: int,
+        is_available: bool | None = None,
     ) -> list[dict]:
-        return self._service.get_doctors(specialty_id, limit, offset)
+        return self._service.get_doctors(specialty_id, limit, offset, is_available)
+

@@ -73,5 +73,7 @@ def get_specialty_doctors(
     controller: SpecialtyController = Depends(get_specialty_controller),
     limit: int = Query(10, ge=1, le=100),
     offset: int = Query(0, ge=0),
+    is_available: bool | None = Query(None),
 ) -> list[dict]:
-    return controller.get_doctors(specialty_id, limit, offset)
+    return controller.get_doctors(specialty_id, limit, offset, is_available)
+
